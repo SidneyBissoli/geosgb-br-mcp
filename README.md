@@ -216,7 +216,10 @@ measuring the area inside the cut.
 Every response says where it came from, in three places:
 
 - in the result's `provenance` block: layer queried, filter applied, a URL that reproduces
-  the query on the portal, and the extraction timestamp;
+  the query on the portal, the extraction timestamp and how hard the data was to get
+  (`retrieval`: requests to the portal, attempts, and the anomalies overcome on the way —
+  timeouts, portal errors, malformed responses; `unstable: true` when the portal wavered,
+  and a line in the footer says so);
 - in the response's `_meta`, for clients that audit or display the source;
 - in the text footer shown above, for clients that only show text.
 

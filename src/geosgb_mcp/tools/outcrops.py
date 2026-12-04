@@ -76,7 +76,9 @@ async def search_geological_outcrops(
             geometry=bbox,
         )
         # Instante real da extração: logo após a resposta do portal.
-        provenance = build_provenance("afloramentos", where_clause, bbox)
+        provenance = build_provenance(
+            "afloramentos", where_clause, bbox, retrieval=client.retrieval()
+        )
 
         # Ordem por id antes do corte (ver occurrences.ordenar_por_id).
         features = ordenar_por_id(result.get("features", []), "ID_AFLORAMENTO")

@@ -17,7 +17,7 @@ nenhuma tool usava — as tools montam os dicts direto de `attributes`. Foram
 removidos: modelo que só o teste dele usa é contrato com ninguém.
 """
 
-from typing import Any, Optional
+from typing import Any, Literal, Optional
 
 from pydantic import BaseModel, Field
 
@@ -84,6 +84,24 @@ class ProvenanceFieldSource(BaseModel):
     retrieved_at: Optional[str]
 
 
+class RetrievalAnomaly(BaseModel):
+    kind: Literal["timeout", "network", "http_4xx", "http_5xx", "rate_limited", "malformed_body"]
+    count: int = Field(ge=1)
+
+
+class Retrieval(BaseModel):
+    """Diagnóstico de origem da chamada (contrato v1.1): medição real; null = não medido."""
+
+    requests: int = Field(ge=1, description="Idas distintas à origem que compõem esta resposta")
+    attempts: int = Field(ge=1, description="Tentativas somadas, incluindo as repetidas (>= requests)")
+    anomalies: list[RetrievalAnomaly] = Field(
+        description="Anomalias superadas até o sucesso, somadas por classe, em ordem fixa; [] se nenhuma"
+    )
+    unstable: bool = Field(
+        description="true se houve repetição ou anomalia: trate o dado como obtido com dificuldade"
+    )
+
+
 class Provenance(BaseModel):
     """Bloco canônico: de onde o dado veio, com que recorte, quando e sob que regime."""
 
@@ -101,6 +119,7 @@ class Provenance(BaseModel):
     derived: bool
     derivation_note: Optional[str]
     served_from_cache: Optional[bool]
+    retrieval: Optional[Retrieval]
     field_sources: Optional[list[ProvenanceFieldSource]]
 
 

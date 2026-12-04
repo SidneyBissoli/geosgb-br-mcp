@@ -257,6 +257,9 @@ class Portal:
     def __init__(self, cenario: Cenario) -> None:
         self.cenario = cenario
         self.requisicoes: list[httpx.Request] = []
+        # Anomalias servidas, na ordem, ANTES da resposta do cenário — uma por
+        # tentativa (desde 0.10.0: é o que o bloco `retrieval` tem de contar).
+        self.antes: list[httpx.Response | Exception] = []
 
     def handler(self, request: httpx.Request) -> httpx.Response:
         url_sem_query = str(request.url).split("?", 1)[0]
@@ -271,6 +274,11 @@ class Portal:
                 "returnCountOnly: a fonte não pagina e a query já traz o total — "
                 "a requisição de contagem foi derrubada em 2026-09-17"
             )
+        if self.antes:
+            anomalia = self.antes.pop(0)
+            if isinstance(anomalia, Exception):
+                raise anomalia
+            return anomalia
         corpo: dict[str, Any] = {"features": self.cenario.features}
         if self.cenario.exceeded_transfer_limit:
             corpo["exceededTransferLimit"] = True
@@ -789,7 +797,7 @@ async def test_toda_resposta_carrega_proveniencia(caso: Caso, portal):
     # foi (o portal falso só responde pela camada do cenário).
     camada = LAYERS[caso.camada]
     assert caso.camada == caso.cenario.camada
-    assert bloco["contract_version"] == "1.0"
+    assert bloco["contract_version"] == "1.1"
     assert bloco["source"]["name"] == "Serviço Geológico do Brasil (SGB/CPRM) — GeoSGB"
     assert bloco["source"]["endpoint"] == layer_url(caso.camada)
     assert bloco["dataset"] == {"id": caso.camada, "version": None, "name": camada.name}
@@ -1214,3 +1222,89 @@ def test_agregacao_por_sigla():
     parcial = lithology_module.aggregate_units([LITO_CAUE_1, {"attributes": {**LITO_CAUE_1["attributes"], "SHAPE.AREA": None}}])
     assert parcial[0]["polygon_count"] == 2 and parcial[0]["area_deg2"] == pytest.approx(0.02)
     assert lithology_module.aggregate_units([]) == []
+
+
+# ---------------------------------------------------------------------------
+# Diagnóstico de origem no sucesso (`retrieval`, contrato 1.1, desde 0.10.0)
+# ---------------------------------------------------------------------------
+
+ARGS_MG = {"bbox_xmin": -47.5, "bbox_ymin": -20.5, "bbox_xmax": -46.0, "bbox_ymax": -19.0}
+
+
+@pytest.fixture
+def sem_espera(monkeypatch):
+    from geosgb_mcp.client import GeoSGBClient
+
+    init = GeoSGBClient.__init__
+
+    def novo(self, *a, **kw):
+        init(self, *a, **kw)
+        self.retry_delay = 0.0
+
+    monkeypatch.setattr(GeoSGBClient, "__init__", novo)
+
+
+async def test_sucesso_limpo_mede_uma_ida_uma_tentativa(portal):
+    """Sucesso de primeira: o bloco MEDE (não é null) e diz que foi limpo; o
+    rodapé não ganha linha."""
+    portal(CHEIO)
+    async with conectar() as cliente:
+        r = await cliente.call_tool("search_mineral_occurrences", ARGS_MG)
+    assert not r.is_error, r.content[0].text
+    bloco = r.structured_content["provenance"]
+    assert bloco["retrieval"] == {"requests": 1, "attempts": 1, "anomalies": [], "unstable": False}
+    assert "Obtenção instável" not in r.content[1].text
+
+
+async def test_sucesso_depois_de_anomalias_sai_instavel(portal, sem_espera):
+    """O caso que motivou o campo: o portal oscila (HTML com 200, depois envelope
+    de erro 500 do ArcGIS) e a terceira tentativa traz o dado. A resposta é a
+    mesma de um sucesso limpo, mas o bloco, o espelho `_meta` e o rodapé dizem
+    que a fonte oscilou."""
+    fonte = portal(CHEIO)
+    fonte.antes = [
+        httpx.Response(200, text="<html>manutenção</html>", headers={"content-type": "text/html"}),
+        httpx.Response(200, json={"error": {"code": 500, "message": "Error performing query"}}),
+    ]
+    async with conectar() as cliente:
+        r = await cliente.call_tool("search_mineral_occurrences", ARGS_MG)
+    assert not r.is_error, r.content[0].text
+    assert len(fonte.requisicoes) == 3
+    esperado = {
+        "requests": 1,
+        "attempts": 3,
+        "anomalies": [{"kind": "http_5xx", "count": 1}, {"kind": "malformed_body", "count": 1}],
+        "unstable": True,
+    }
+    assert r.structured_content["provenance"]["retrieval"] == esperado
+    assert r.meta["com.sidneybissoli.geosgb/provenance"]["retrieval"] == esperado
+    assert json.loads(r.content[0].text)["provenance"]["retrieval"] == esperado
+    linhas = r.content[1].text.splitlines()
+    assert linhas[3] == (
+        "Obtenção instável: 3 tentativas para 1 consulta à origem "
+        "(1 erro da origem, 1 resposta malformada)."
+    ), linhas
+
+
+async def test_envelope_de_erro_4xx_vira_erro_e_nao_zero_resultados(portal, sem_espera):
+    """Até 0.9.1 o `{"error": {"code": 400}}` com HTTP 200 (a forma como o portal
+    recusa, medida em 2026-12-04) passava como sucesso e a tool dizia "0
+    ocorrências". Recusa do pedido não se repete e não vira dado."""
+    fonte = portal(CHEIO)
+    fonte.antes = [httpx.Response(200, json={"error": {"code": 400, "message": "Failed to execute query."}})]
+    async with conectar() as cliente:
+        r = await cliente.call_tool("search_mineral_occurrences", ARGS_MG)
+    assert r.is_error
+    assert len(fonte.requisicoes) == 1
+
+
+async def test_lista_de_substancias_do_cache_nao_mede_ida(portal):
+    """Acerto de cache não é ida à origem: `retrieval` null (não medido), não um
+    `{1, 1}` inventado; a ida original mede normalmente."""
+    portal(SUBSTANCIAS_CHEIAS)
+    async with conectar() as cliente:
+        primeira = await cliente.call_tool("list_mineral_substances", {})
+        segunda = await cliente.call_tool("list_mineral_substances", {})
+    p1, p2 = primeira.structured_content["provenance"], segunda.structured_content["provenance"]
+    assert p1["retrieval"] == {"requests": 1, "attempts": 1, "anomalies": [], "unstable": False}
+    assert p2["served_from_cache"] is True and p2["retrieval"] is None
