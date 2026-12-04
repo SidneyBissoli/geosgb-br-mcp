@@ -44,6 +44,29 @@ jobs:
       - name: Offline suite (models + output contract)
         run: pytest -v
 
+  # A borda (worker/, TypeScript): o Worker da Cloudflare na frente do contêiner que roda
+  # `geosgb-mcp-http`. Suíte própria (auth, rate limit, proxy, envelope da telemetria, card,
+  # landing). A sincronia com o servidor Python (versão, tools, ícone, site) é conferida do
+  # lado do pytest, em tests/test_worker_sync.py.
+  worker:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: worker
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "22"
+          cache: "npm"
+          cache-dependency-path: worker/package-lock.json
+
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
+
   # Catraca de conformidade MCP: o auditor determinístico do portfólio contra
   # o transporte stdio. Medido em 2026-12-03: 122/143 na 0.7.0 (um bloqueante
   # HIGH, serverInfo.version vazio) e 163/163 na 0.8.0 (Sessão 4). Piso = o

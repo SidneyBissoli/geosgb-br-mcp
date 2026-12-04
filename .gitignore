@@ -65,3 +65,7 @@ _ul-*
 
 # diretorio espurio (variavel nao expandida)
 %APPDATA%/
+
+# Worker de borda (worker/)
+node_modules/
+.wrangler/
