@@ -39,6 +39,8 @@ from geosgb_mcp.constants import (
     LAYERS,
     LITHOLOGY_BBOX_MAX_DEG2,
     LITHOLOGY_FIELDS,
+    LITHOLOGY_MAX_LIMIT,
+    MAX_LIMIT,
     OCCURRENCE_FIELDS,
     OUTCROP_BBOX_MAX_DEG2,
     OUTCROP_FIELDS,
@@ -720,24 +722,30 @@ async def test_chave_desconhecida_nos_argumentos_e_recusada(portal):
 async def test_limite_de_resultados_e_imposto(portal):
     """A docstring prometia "máximo: 1000" e nada impunha (até 2026-09-17):
     limit=5000 passava e a API, que não pagina, devolvia tudo. Agora o
-    inputSchema anuncia o teto e a chamada acima dele reprova."""
+    inputSchema anuncia o teto e a chamada acima dele reprova.
+
+    O teto caiu de 1000 para 120 (100 nas unidades geológicas) na 0.9.0: com
+    1000, uma página passava de 440 mil caracteres, e o cliente recebe ~80 mil
+    (sonda das quatro camadas, 2026-12-04). Toda tool com limit tem offset."""
     portal(CHEIO)
     async with conectar() as cliente:
         tools = {t.name: t for t in (await cliente.list_tools()).tools}
-        for nome in ("search_mineral_occurrences", "search_rare_earth_occurrences",
-                     "get_geological_outcrops", "get_lithology_by_area"):
+        for nome, teto in (("search_mineral_occurrences", MAX_LIMIT),
+                           ("search_rare_earth_occurrences", MAX_LIMIT),
+                           ("get_geological_outcrops", MAX_LIMIT),
+                           ("get_lithology_by_area", LITHOLOGY_MAX_LIMIT)):
             limite = tools[nome].input_schema["properties"]["limit"]
-            assert (limite.get("minimum"), limite.get("maximum")) == (1, 1000), nome
-        offset = tools["search_mineral_occurrences"].input_schema["properties"]["offset"]
-        assert offset.get("minimum") == 0
+            assert (limite.get("minimum"), limite.get("maximum")) == (1, teto), nome
+            offset = tools[nome].input_schema["properties"]["offset"]
+            assert offset.get("minimum") == 0, nome
 
-        acima = await cliente.call_tool("search_mineral_occurrences", {"limit": 1001})
-        assert acima.is_error and "1000" in acima.content[0].text
+        acima = await cliente.call_tool("search_mineral_occurrences", {"limit": MAX_LIMIT + 1})
+        assert acima.is_error and str(MAX_LIMIT) in acima.content[0].text
         zero = await cliente.call_tool("search_rare_earth_occurrences", {"limit": 0})
         assert zero.is_error and "greater than or equal to 1" in zero.content[0].text
         negativo = await cliente.call_tool("search_mineral_occurrences", {"offset": -1})
         assert negativo.is_error
-        no_teto = await cliente.call_tool("search_mineral_occurrences", {"limit": 1000})
+        no_teto = await cliente.call_tool("search_mineral_occurrences", {"limit": MAX_LIMIT})
         assert not no_teto.is_error
 
 

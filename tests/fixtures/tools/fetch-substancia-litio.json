@@ -1,0 +1,9 @@
+{
+  "caso": "fetch-substancia-litio",
+  "tool": "fetch",
+  "args": {
+    "id": "subst:Lítio"
+  },
+  "gravadoEm": "2026-12-04T18:12:18.395Z",
+  "interacoes": []
+}

@@ -1,0 +1,1186 @@
+{
+  "caso": "terras-raras-por-substancia",
+  "tool": "search_rare_earth_occurrences",
+  "args": {},
+  "gravadoEm": "2026-12-04T18:11:49.668Z",
+  "interacoes": [
+    {
+      "metodo": "GET",
+      "url": "https://geoportal.sgb.gov.br/server/rest/services/geologia/ocorrencias/MapServer/0/query?where=%28SUBSTANCIAS+LIKE+%27%25Terras+raras%25%27+OR+SUBSTANCIAS+LIKE+%27%25Elementos+terras+raras%25%27+OR+SUBSTANCIAS+LIKE+%27%25ETR%25%27+OR+SUBSTANCIAS+LIKE+%27%25Monazita%25%27+OR+SUBSTANCIAS+LIKE+%27%25Bastnasita%25%27+OR+SUBSTANCIAS+LIKE+%27%25Xenotima%25%27+OR+SUBSTANCIAS+LIKE+%27%25C%C3%A9rio%25%27+OR+SUBSTANCIAS+LIKE+%27%25Lant%C3%A2nio%25%27+OR+SUBSTANCIAS+LIKE+%27%25Neod%C3%ADmio%25%27+OR+SUBSTANCIAS+LIKE+%27%25%C3%8Dtrio%25%27+OR+SUBSTANCIAS+LIKE+%27%25Sam%C3%A1rio%25%27+OR+SUBSTANCIAS+LIKE+%27%25Eur%C3%B3pio%25%27+OR+SUBSTANCIAS+LIKE+%27%25Gadol%C3%ADnio%25%27%29&f=json&outFields=ID_OCORRENCIA%2CSUBSTANCIAS%2CSTATUS_ECONOMICO%2CROCHAS_HOSPEDEIRAS%2CPROVINCIA%2CUF%2CMUNICIPIO&returnGeometry=true&outSR=4326",
+      "status": 200,
+      "contentType": "application/json; charset=UTF-8",
+      "json": {
+        "displayFieldName": "METODO_GEOPOSICIONAMENTO",
+        "fieldAliases": {
+          "ID_OCORRENCIA": "Id da ocorrência",
+          "SUBSTANCIAS": "Substâncias minerais",
+          "STATUS_ECONOMICO": "Status econômico",
+          "ROCHAS_HOSPEDEIRAS": "Rochas hospedeiras",
+          "PROVINCIA": "Privíncia mineral",
+          "UF": "Uf",
+          "MUNICIPIO": "Município"
+        },
+        "geometryType": "esriGeometryPoint",
+        "spatialReference": {
+          "wkid": 4326,
+          "latestWkid": 4326
+        },
+        "fields": [
+          {
+            "name": "ID_OCORRENCIA",
+            "type": "esriFieldTypeInteger",
+            "alias": "Id da ocorrência"
+          },
+          {
+            "name": "SUBSTANCIAS",
+            "type": "esriFieldTypeString",
+            "alias": "Substâncias minerais",
+            "length": 1073741822
+          },
+          {
+            "name": "STATUS_ECONOMICO",
+            "type": "esriFieldTypeString",
+            "alias": "Status econômico",
+            "length": 255
+          },
+          {
+            "name": "ROCHAS_HOSPEDEIRAS",
+            "type": "esriFieldTypeString",
+            "alias": "Rochas hospedeiras",
+            "length": 1073741822
+          },
+          {
+            "name": "PROVINCIA",
+            "type": "esriFieldTypeString",
+            "alias": "Privíncia mineral",
+            "length": 255
+          },
+          {
+            "name": "UF",
+            "type": "esriFieldTypeString",
+            "alias": "Uf",
+            "length": 2
+          },
+          {
+            "name": "MUNICIPIO",
+            "type": "esriFieldTypeString",
+            "alias": "Município",
+            "length": 254
+          }
+        ],
+        "features": [
+          {
+            "attributes": {
+              "ID_OCORRENCIA": 39770,
+              "SUBSTANCIAS": "Fósforo, Nióbio, Terras raras, Titânio, Vermiculita",
+              "STATUS_ECONOMICO": "Mina",
+              "ROCHAS_HOSPEDEIRAS": "Laterita",
+              "PROVINCIA": "Tocantins",
+              "UF": "GO",
+              "MUNICIPIO": "Ouvidor"
+            },
+            "geometry": {
+              "x": -47.81400391599999,
+              "y": -18.156014219999975
+            }
+          },
+          {
+            "attributes": {
+              "ID_OCORRENCIA": 39591,
+              "SUBSTANCIAS": "Ítrio",
+              "STATUS_ECONOMICO": "Não explotado",
+              "ROCHAS_HOSPEDEIRAS": "Granito",
+              "PROVINCIA": "Províncias Amazônicas",
+              "UF": "PA",
+              "MUNICIPIO": "Santa Maria das Barreiras"
+            },
+            "geometry": {
+              "x": -50.30039245500001,
+              "y": -8.447214511000027
+            }
+          },
+          {
+            "attributes": {
+              "ID_OCORRENCIA": 39552,
+              "SUBSTANCIAS": "Alumínio, Bário, Chumbo, Ferro, Manganês, Nióbio, Terras raras, Titânio, Tório, Zinco",
+              "STATUS_ECONOMICO": "Não explotado",
+              "ROCHAS_HOSPEDEIRAS": "Carbonatito",
+              "PROVINCIA": "Províncias Amazônicas",
+              "UF": "AM",
+              "MUNICIPIO": "São Gabriel da Cachoeira"
+            },
+            "geometry": {
+              "x": -66.683564972,
+              "y": 0.30622814299999845
+            }
+          },
+          {
+            "attributes": {
+              "ID_OCORRENCIA": 40176,
+              "SUBSTANCIAS": "Terras raras, Titânio, Tório, Zircônio",
+              "STATUS_ECONOMICO": "Não explotado",
+              "ROCHAS_HOSPEDEIRAS": "Areia",
+              "PROVINCIA": "Mantiqueira",
+              "UF": "ES",
+              "MUNICIPIO": "Marataízes"
+            },
+            "geometry": {
+              "x": -40.924582638000004,
+              "y": -21.186595489000013
+            }
+          },
+          {
+            "attributes": {
+              "ID_OCORRENCIA": 40178,
+              "SUBSTANCIAS": "Terras raras, Tório, Zircônio",
+              "STATUS_ECONOMICO": "Não explotado",
+              "ROCHAS_HOSPEDEIRAS": "Areia",
+              "PROVINCIA": "Mantiqueira",
+              "UF": "ES",
+              "MUNICIPIO": "Guarapari"
+            },
+            "geometry": {
+              "x": -40.48368111299999,
+              "y": -20.652087458999972
+            }
+          },
+          {
+            "attributes": {
+              "ID_OCORRENCIA": 40222,
+              "SUBSTANCIAS": "Terras raras, Titânio, Tório, Zircônio",
+              "STATUS_ECONOMICO": "Não explotado",
+              "ROCHAS_HOSPEDEIRAS": "Areia",
+              "PROVINCIA": "Mantiqueira",
+              "UF": "ES",
+              "MUNICIPIO": "Marataízes"
+            },
+            "geometry": {
+              "x": -40.85035154899998,
+              "y": -21.100484197000014
+            }
+          },
+          {
+            "attributes": {
+              "ID_OCORRENCIA": 40223,
+              "SUBSTANCIAS": "Terras raras, Titânio, Tório, Zircônio",
+              "STATUS_ECONOMICO": "Não explotado",
+              "ROCHAS_HOSPEDEIRAS": "Areia",
+              "PROVINCIA": "Mantiqueira",
+              "UF": "ES",
+              "MUNICIPIO": "Guarapari"
+            },
+            "geometry": {
+              "x": -40.52701497800001,
+              "y": -20.73381673900002
+            }
+          },
+          {
+            "attributes": {
+              "ID_OCORRENCIA": 40225,
+              "SUBSTANCIAS": "Terras raras, Tório, Zircônio",
+              "STATUS_ECONOMICO": "Não explotado",
+              "ROCHAS_HOSPEDEIRAS": "Areia",
+              "PROVINCIA": "Mantiqueira",
+              "UF": "ES",
+              "MUNICIPIO": "Guarapari"
+            },
+            "geometry": {
+              "x": -40.52534823000002,
+              "y": -20.700483279000025
+            }
+          },
+          {
+            "attributes": {
+              "ID_OCORRENCIA": 22944,
+              "SUBSTANCIAS": "Berílio, Cério, Nióbio, Tântalo",
+              "STATUS_ECONOMICO": "Indeterminado",
+              "ROCHAS_HOSPEDEIRAS": "Pegmatito",
+              "PROVINCIA": "Borborema",
+              "UF": "PB",
+              "MUNICIPIO": "Nova Palmeira"
+            },
+            "geometry": {
+              "x": -36.518910645000005,
+              "y": -6.724582745000021
+            }
+          },
+          {
+            "attributes": {
+              "ID_OCORRENCIA": 22876,
+              "SUBSTANCIAS": "Berílio, Cério, Neodímio, Tântalo",
+              "STATUS_ECONOMICO": "Indeterminado",
+              "ROCHAS_HOSPEDEIRAS": "Pegmatito",
+              "PROVINCIA": "Borborema",
+              "UF": "RN",
+              "MUNICIPIO": "Lagoa Nova"
+            },
+            "geometry": {
+              "x": -36.54196602799999,
+              "y": -6.1337456379999935
+            }
+          },
+          {
+            "attributes": {
+              "ID_OCORRENCIA": 22878,
+              "SUBSTANCIAS": "Berílio, Cério, Nióbio, Tântalo",
+              "STATUS_ECONOMICO": "Indeterminado",
+              "ROCHAS_HOSPEDEIRAS": "Pegmatito",
+              "PROVINCIA": "Borborema",
+              "UF": "PB",
+              "MUNICIPIO": "Brejo do Cruz"
+            },
+            "geometry": {
+              "x": -37.480861839,
+              "y": -6.29485723099998
+            }
+          },
+          {
+            "attributes": {
+              "ID_OCORRENCIA": 25452,
+              "SUBSTANCIAS": "Terras raras",
+              "STATUS_ECONOMICO": "Não explotado",
+              "ROCHAS_HOSPEDEIRAS": null,
+              "PROVINCIA": "Províncias Amazônicas",
+              "UF": "RO",
+              "MUNICIPIO": "Costa Marques"
+            },
+            "geometry": {
+              "x": -64.28213460299997,
+              "y": -12.209297922000019
+            }
+          },
+          {
+            "attributes": {
+              "ID_OCORRENCIA": 39597,
+              "SUBSTANCIAS": "Fósforo, Nióbio, Terras raras, Titânio",
+              "STATUS_ECONOMICO": "Não explotado",
+              "ROCHAS_HOSPEDEIRAS": "Laterita",
+              "PROVINCIA": "Províncias Amazônicas",
+              "UF": "PA",
+              "MUNICIPIO": "Almeirim"
+            },
+            "geometry": {
+              "x": -54.23041021900002,
+              "y": 0.4996318220000262
+            }
+          },
+          {
+            "attributes": {
+              "ID_OCORRENCIA": 27307,
+              "SUBSTANCIAS": "Bário, Fósforo, Nióbio, Terras raras",
+              "STATUS_ECONOMICO": "Não explotado",
+              "ROCHAS_HOSPEDEIRAS": "Traquibasalto",
+              "PROVINCIA": "Províncias Amazônicas",
+              "UF": "RR",
+              "MUNICIPIO": "Iracema"
+            },
+            "geometry": {
+              "x": -61.47766810899998,
+              "y": 2.057971522999992
+            }
+          },
+          {
+            "attributes": {
+              "ID_OCORRENCIA": 26680,
+              "SUBSTANCIAS": "Ítrio, Lantânio",
+              "STATUS_ECONOMICO": "Não explotado",
+              "ROCHAS_HOSPEDEIRAS": "Granito",
+              "PROVINCIA": "Províncias Amazônicas",
+              "UF": "PA",
+              "MUNICIPIO": "Cumaru do Norte"
+            },
+            "geometry": {
+              "x": -50.66581433900001,
+              "y": -8.185882934999995
+            }
+          },
+          {
+            "attributes": {
+              "ID_OCORRENCIA": 26681,
+              "SUBSTANCIAS": "Ítrio, Lantânio",
+              "STATUS_ECONOMICO": "Não explotado",
+              "ROCHAS_HOSPEDEIRAS": "Granito",
+              "PROVINCIA": "Províncias Amazônicas",
+              "UF": "PA",
+              "MUNICIPIO": "Santa Maria das Barreiras"
+            },
+            "geometry": {
+              "x": -50.56526382200002,
+              "y": -8.25829336999999
+            }
+          },
+          {
+            "attributes": {
+              "ID_OCORRENCIA": 26682,
+              "SUBSTANCIAS": "Lantânio",
+              "STATUS_ECONOMICO": "Não explotado",
+              "ROCHAS_HOSPEDEIRAS": "Granito",
+              "PROVINCIA": "Províncias Amazônicas",
+              "UF": "PA",
+              "MUNICIPIO": "Santa Maria das Barreiras"
+            },
+            "geometry": {
+              "x": -50.44724335400002,
+              "y": -8.481714523999983
+            }
+          },
+          {
+            "attributes": {
+              "ID_OCORRENCIA": 26683,
+              "SUBSTANCIAS": "Lantânio",
+              "STATUS_ECONOMICO": "Não explotado",
+              "ROCHAS_HOSPEDEIRAS": "Granito",
+              "PROVINCIA": "Províncias Amazônicas",
+              "UF": "PA",
+              "MUNICIPIO": "Santa Maria das Barreiras"
+            },
+            "geometry": {
+              "x": -50.05658126499998,
+              "y": -8.692195898000023
+            }
+          },
+          {
+            "attributes": {
+              "ID_OCORRENCIA": 27032,
+              "SUBSTANCIAS": "Estanho, Flúor, Ítrio, Nióbio, Tântalo, Terras raras, Zircônio",
+              "STATUS_ECONOMICO": "Mina",
+              "ROCHAS_HOSPEDEIRAS": null,
+              "PROVINCIA": "Províncias Amazônicas",
+              "UF": "AM",
+              "MUNICIPIO": "Presidente Figueiredo"
+            },
+            "geometry": {
+              "x": -60.108499483,
+              "y": -0.7592641229999799
+            }
+          },
+          {
+            "attributes": {
+              "ID_OCORRENCIA": 33562,
+              "SUBSTANCIAS": "Berílio, Nióbio, Tântalo, Terras raras",
+              "STATUS_ECONOMICO": "Garimpo",
+              "ROCHAS_HOSPEDEIRAS": "Pegmatito",
+              "PROVINCIA": "Borborema",
+              "UF": "RN",
+              "MUNICIPIO": "São Tomé"
+            },
+            "geometry": {
+              "x": -36.06696579200002,
+              "y": -5.983741606000024
+            }
+          },
+          {
+            "attributes": {
+              "ID_OCORRENCIA": 51104,
+              "SUBSTANCIAS": "Cério, Tântalo",
+              "STATUS_ECONOMICO": "Indeterminado",
+              "ROCHAS_HOSPEDEIRAS": null,
+              "PROVINCIA": "Borborema",
+              "UF": "RN",
+              "MUNICIPIO": "Caiçara do Rio Do Vento"
+            },
+            "geometry": {
+              "x": -35.947517038,
+              "y": -5.786521513000025
+            }
+          },
+          {
+            "attributes": {
+              "ID_OCORRENCIA": 51105,
+              "SUBSTANCIAS": "Cério, Tântalo",
+              "STATUS_ECONOMICO": "Indeterminado",
+              "ROCHAS_HOSPEDEIRAS": null,
+              "PROVINCIA": "Borborema",
+              "UF": "RN",
+              "MUNICIPIO": "Jardim de Angicos"
+            },
+            "geometry": {
+              "x": -35.94001688499998,
+              "y": -5.594020264999983
+            }
+          },
+          {
+            "attributes": {
+              "ID_OCORRENCIA": 39771,
+              "SUBSTANCIAS": "Fósforo, Nióbio, Terras raras, Titânio",
+              "STATUS_ECONOMICO": "Não explotado",
+              "ROCHAS_HOSPEDEIRAS": "Laterita",
+              "PROVINCIA": "Tocantins",
+              "UF": "GO",
+              "MUNICIPIO": "Catalão"
+            },
+            "geometry": {
+              "x": -47.85317057899999,
+              "y": -18.03934704599999
+            }
+          },
+          {
+            "attributes": {
+              "ID_OCORRENCIA": 34017,
+              "SUBSTANCIAS": "Terras raras, Titânio, Tório, Zircônio",
+              "STATUS_ECONOMICO": "Não explotado",
+              "ROCHAS_HOSPEDEIRAS": null,
+              "PROVINCIA": "Borborema",
+              "UF": "SE",
+              "MUNICIPIO": "Brejo Grande"
+            },
+            "geometry": {
+              "x": -36.42113180400003,
+              "y": -10.507379125
+            }
+          },
+          {
+            "attributes": {
+              "ID_OCORRENCIA": 40220,
+              "SUBSTANCIAS": "Terras raras, Tório, Zircônio",
+              "STATUS_ECONOMICO": "Não explotado",
+              "ROCHAS_HOSPEDEIRAS": "Areia",
+              "PROVINCIA": "Mantiqueira",
+              "UF": "ES",
+              "MUNICIPIO": "Marataízes"
+            },
+            "geometry": {
+              "x": -40.917018857000016,
+              "y": -21.167150978999985
+            }
+          },
+          {
+            "attributes": {
+              "ID_OCORRENCIA": 40224,
+              "SUBSTANCIAS": "Terras raras, Tório, Zircônio",
+              "STATUS_ECONOMICO": "Não explotado",
+              "ROCHAS_HOSPEDEIRAS": "Areia",
+              "PROVINCIA": "Mantiqueira",
+              "UF": "ES",
+              "MUNICIPIO": "Anchieta"
+            },
+            "geometry": {
+              "x": -40.58368214199999,
+              "y": -20.767150087000005
+            }
+          },
+          {
+            "attributes": {
+              "ID_OCORRENCIA": 7696,
+              "SUBSTANCIAS": "Terras raras, Titânio, Zircônio",
+              "STATUS_ECONOMICO": "Mina",
+              "ROCHAS_HOSPEDEIRAS": "Areia",
+              "PROVINCIA": "Mantiqueira",
+              "UF": "ES",
+              "MUNICIPIO": "Anchieta"
+            },
+            "geometry": {
+              "x": -40.57757101499999,
+              "y": -20.779094596999983
+            }
+          },
+          {
+            "attributes": {
+              "ID_OCORRENCIA": 7753,
+              "SUBSTANCIAS": "Terras raras, Titânio, Tório, Zircônio",
+              "STATUS_ECONOMICO": "Não explotado",
+              "ROCHAS_HOSPEDEIRAS": "Areia",
+              "PROVINCIA": "Mantiqueira",
+              "UF": "ES",
+              "MUNICIPIO": "Aracruz"
+            },
+            "geometry": {
+              "x": -40.150343835,
+              "y": -19.967147701999977
+            }
+          },
+          {
+            "attributes": {
+              "ID_OCORRENCIA": 7751,
+              "SUBSTANCIAS": "Terras raras, Titânio, Tório, Zircônio",
+              "STATUS_ECONOMICO": "Não explotado",
+              "ROCHAS_HOSPEDEIRAS": "Areia",
+              "PROVINCIA": "Mantiqueira",
+              "UF": "ES",
+              "MUNICIPIO": "Aracruz"
+            },
+            "geometry": {
+              "x": -40.067009602999974,
+              "y": -19.833813969000005
+            }
+          },
+          {
+            "attributes": {
+              "ID_OCORRENCIA": 7756,
+              "SUBSTANCIAS": "Terras raras, Tório, Zircônio",
+              "STATUS_ECONOMICO": "Não explotado",
+              "ROCHAS_HOSPEDEIRAS": "Areia",
+              "PROVINCIA": "Mantiqueira",
+              "UF": "ES",
+              "MUNICIPIO": "Serra"
+            },
+            "geometry": {
+              "x": -40.192011175000005,
+              "y": -20.133814970000003
+            }
+          },
+          {
+            "attributes": {
+              "ID_OCORRENCIA": 7757,
+              "SUBSTANCIAS": "Terras raras, Titânio, Tório, Zircônio",
+              "STATUS_ECONOMICO": "Não explotado",
+              "ROCHAS_HOSPEDEIRAS": "Areia",
+              "PROVINCIA": "Mantiqueira",
+              "UF": "ES",
+              "MUNICIPIO": "Vitória"
+            },
+            "geometry": {
+              "x": -40.224929685000006,
+              "y": -20.25048205500002
+            }
+          },
+          {
+            "attributes": {
+              "ID_OCORRENCIA": 7758,
+              "SUBSTANCIAS": "Terras raras, Titânio, Tório, Zircônio",
+              "STATUS_ECONOMICO": "Não explotado",
+              "ROCHAS_HOSPEDEIRAS": "Areia",
+              "PROVINCIA": "Mantiqueira",
+              "UF": "ES",
+              "MUNICIPIO": "Vila Velha"
+            },
+            "geometry": {
+              "x": -40.369465934999994,
+              "y": -20.51714952399999
+            }
+          },
+          {
+            "attributes": {
+              "ID_OCORRENCIA": 7344,
+              "SUBSTANCIAS": "Ouro, Terras raras, Titânio, Tório, Zircônio",
+              "STATUS_ECONOMICO": "Não explotado",
+              "ROCHAS_HOSPEDEIRAS": "Alúvio",
+              "PROVINCIA": "Mantiqueira",
+              "UF": "MG",
+              "MUNICIPIO": "Turvolândia"
+            },
+            "geometry": {
+              "x": -45.739832729,
+              "y": -21.898809582000013
+            }
+          },
+          {
+            "attributes": {
+              "ID_OCORRENCIA": 7328,
+              "SUBSTANCIAS": "Terras raras, Titânio, Tório, Zircônio",
+              "STATUS_ECONOMICO": "Não explotado",
+              "ROCHAS_HOSPEDEIRAS": "Areia",
+              "PROVINCIA": "Mantiqueira",
+              "UF": "ES",
+              "MUNICIPIO": "Serra"
+            },
+            "geometry": {
+              "x": -40.19201121200001,
+              "y": -20.15048170900002
+            }
+          },
+          {
+            "attributes": {
+              "ID_OCORRENCIA": 7329,
+              "SUBSTANCIAS": "Terras raras, Tório, Zircônio",
+              "STATUS_ECONOMICO": "Não explotado",
+              "ROCHAS_HOSPEDEIRAS": "Areia",
+              "PROVINCIA": "Mantiqueira",
+              "UF": "ES",
+              "MUNICIPIO": "Guarapari"
+            },
+            "geometry": {
+              "x": -40.422940966,
+              "y": -20.61714982000001
+            }
+          },
+          {
+            "attributes": {
+              "ID_OCORRENCIA": 59808,
+              "SUBSTANCIAS": "Estanho, Terras raras, Zircônio",
+              "STATUS_ECONOMICO": "Garimpo",
+              "ROCHAS_HOSPEDEIRAS": "Areia",
+              "PROVINCIA": "Indeterminada",
+              "UF": "GO",
+              "MUNICIPIO": "Nova Roma"
+            },
+            "geometry": {
+              "x": -46.99391379999997,
+              "y": -13.658048099999974
+            }
+          },
+          {
+            "attributes": {
+              "ID_OCORRENCIA": 59853,
+              "SUBSTANCIAS": "Estanho, Terras raras, Zircônio",
+              "STATUS_ECONOMICO": "Garimpo",
+              "ROCHAS_HOSPEDEIRAS": "Areia",
+              "PROVINCIA": "Indeterminada",
+              "UF": "GO",
+              "MUNICIPIO": "Nova Roma"
+            },
+            "geometry": {
+              "x": -47.01038299999999,
+              "y": -13.599145599999986
+            }
+          },
+          {
+            "attributes": {
+              "ID_OCORRENCIA": 67652,
+              "SUBSTANCIAS": "Cério, Fósforo, Lantânio, Tório",
+              "STATUS_ECONOMICO": "Não explotado",
+              "ROCHAS_HOSPEDEIRAS": "Alúvio",
+              "PROVINCIA": "Indeterminada",
+              "UF": "PA",
+              "MUNICIPIO": "Itaituba"
+            },
+            "geometry": {
+              "x": -55.61200000000002,
+              "y": -6.240799999999979
+            }
+          },
+          {
+            "attributes": {
+              "ID_OCORRENCIA": 67653,
+              "SUBSTANCIAS": "Cério, Estanho, Fósforo, Lantânio, Tório",
+              "STATUS_ECONOMICO": "Não explotado",
+              "ROCHAS_HOSPEDEIRAS": "Alúvio",
+              "PROVINCIA": "Indeterminada",
+              "UF": "PA",
+              "MUNICIPIO": "Itaituba"
+            },
+            "geometry": {
+              "x": -55.610000000000014,
+              "y": -6.240299999999991
+            }
+          },
+          {
+            "attributes": {
+              "ID_OCORRENCIA": 67689,
+              "SUBSTANCIAS": "Cério, Fósforo, Lantânio, Tório",
+              "STATUS_ECONOMICO": "Não explotado",
+              "ROCHAS_HOSPEDEIRAS": "Alúvio",
+              "PROVINCIA": "Indeterminada",
+              "UF": "PA",
+              "MUNICIPIO": "Itaituba"
+            },
+            "geometry": {
+              "x": -55.929084999999986,
+              "y": -6.205559999999991
+            }
+          },
+          {
+            "attributes": {
+              "ID_OCORRENCIA": 67690,
+              "SUBSTANCIAS": "Cério, Fósforo, Lantânio, Tório",
+              "STATUS_ECONOMICO": "Não explotado",
+              "ROCHAS_HOSPEDEIRAS": "Alúvio",
+              "PROVINCIA": "Indeterminada",
+              "UF": "PA",
+              "MUNICIPIO": "Itaituba"
+            },
+            "geometry": {
+              "x": -55.72102799999999,
+              "y": -6.0129440000000045
+            }
+          },
+          {
+            "attributes": {
+              "ID_OCORRENCIA": 67691,
+              "SUBSTANCIAS": "Cério, Fósforo, Lantânio, Tório",
+              "STATUS_ECONOMICO": "Não explotado",
+              "ROCHAS_HOSPEDEIRAS": "Alúvio",
+              "PROVINCIA": "Indeterminada",
+              "UF": "PA",
+              "MUNICIPIO": "Itaituba"
+            },
+            "geometry": {
+              "x": -55.73192799999998,
+              "y": -6.102782999999988
+            }
+          },
+          {
+            "attributes": {
+              "ID_OCORRENCIA": 67704,
+              "SUBSTANCIAS": "Cério, Estanho, Fósforo, Lantânio, Tório",
+              "STATUS_ECONOMICO": "Não explotado",
+              "ROCHAS_HOSPEDEIRAS": "Alúvio",
+              "PROVINCIA": "Indeterminada",
+              "UF": "PA",
+              "MUNICIPIO": "Itaituba"
+            },
+            "geometry": {
+              "x": -55.658000000000015,
+              "y": -6.064999999999998
+            }
+          },
+          {
+            "attributes": {
+              "ID_OCORRENCIA": 67705,
+              "SUBSTANCIAS": "Cério, Estanho, Fósforo, Lantânio, Tório",
+              "STATUS_ECONOMICO": "Não explotado",
+              "ROCHAS_HOSPEDEIRAS": "Alúvio",
+              "PROVINCIA": "Indeterminada",
+              "UF": "PA",
+              "MUNICIPIO": "Itaituba"
+            },
+            "geometry": {
+              "x": -55.66899999999998,
+              "y": -6.0849999999999795
+            }
+          },
+          {
+            "attributes": {
+              "ID_OCORRENCIA": 67706,
+              "SUBSTANCIAS": "Cério, Fósforo, Lantânio, Tório",
+              "STATUS_ECONOMICO": "Não explotado",
+              "ROCHAS_HOSPEDEIRAS": "Alúvio",
+              "PROVINCIA": "Indeterminada",
+              "UF": "PA",
+              "MUNICIPIO": "Itaituba"
+            },
+            "geometry": {
+              "x": -55.67099999999999,
+              "y": -6.089999999999975
+            }
+          },
+          {
+            "attributes": {
+              "ID_OCORRENCIA": 67707,
+              "SUBSTANCIAS": "Cério, Fósforo, Lantânio, Tório",
+              "STATUS_ECONOMICO": "Não explotado",
+              "ROCHAS_HOSPEDEIRAS": null,
+              "PROVINCIA": "Indeterminada",
+              "UF": "PA",
+              "MUNICIPIO": "Itaituba"
+            },
+            "geometry": {
+              "x": -55.678,
+              "y": -6.101999999999975
+            }
+          },
+          {
+            "attributes": {
+              "ID_OCORRENCIA": 67708,
+              "SUBSTANCIAS": "Cério, Estanho, Lantânio, Tório",
+              "STATUS_ECONOMICO": "Não explotado",
+              "ROCHAS_HOSPEDEIRAS": "Alúvio",
+              "PROVINCIA": "Indeterminada",
+              "UF": "PA",
+              "MUNICIPIO": "Itaituba"
+            },
+            "geometry": {
+              "x": -55.632000000000005,
+              "y": -6.0989999999999895
+            }
+          },
+          {
+            "attributes": {
+              "ID_OCORRENCIA": 67709,
+              "SUBSTANCIAS": "Cério, Fósforo, Lantânio, Tório",
+              "STATUS_ECONOMICO": "Não explotado",
+              "ROCHAS_HOSPEDEIRAS": "Alúvio",
+              "PROVINCIA": "Indeterminada",
+              "UF": "PA",
+              "MUNICIPIO": "Itaituba"
+            },
+            "geometry": {
+              "x": -55.632000000000005,
+              "y": -6.0849999999999795
+            }
+          },
+          {
+            "attributes": {
+              "ID_OCORRENCIA": 67710,
+              "SUBSTANCIAS": "Cério, Fósforo, Lantânio, Tório",
+              "STATUS_ECONOMICO": "Não explotado",
+              "ROCHAS_HOSPEDEIRAS": "Alúvio",
+              "PROVINCIA": "Indeterminada",
+              "UF": "PA",
+              "MUNICIPIO": "Itaituba"
+            },
+            "geometry": {
+              "x": -55.62299999999999,
+              "y": -6.079000000000008
+            }
+          },
+          {
+            "attributes": {
+              "ID_OCORRENCIA": 67711,
+              "SUBSTANCIAS": "Cério, Fósforo, Lantânio, Tório",
+              "STATUS_ECONOMICO": "Não explotado",
+              "ROCHAS_HOSPEDEIRAS": "Alúvio",
+              "PROVINCIA": "Indeterminada",
+              "UF": "PA",
+              "MUNICIPIO": "Itaituba"
+            },
+            "geometry": {
+              "x": -55.63799999999998,
+              "y": -6.091000000000008
+            }
+          },
+          {
+            "attributes": {
+              "ID_OCORRENCIA": 67712,
+              "SUBSTANCIAS": "Cério, Fósforo, Lantânio, Tório",
+              "STATUS_ECONOMICO": "Não explotado",
+              "ROCHAS_HOSPEDEIRAS": "Alúvio",
+              "PROVINCIA": "Indeterminada",
+              "UF": "PA",
+              "MUNICIPIO": "Itaituba"
+            },
+            "geometry": {
+              "x": -55.67500000000001,
+              "y": -6.057000000000016
+            }
+          },
+          {
+            "attributes": {
+              "ID_OCORRENCIA": 67713,
+              "SUBSTANCIAS": "Cério, Fósforo, Lantânio, Tório",
+              "STATUS_ECONOMICO": "Não explotado",
+              "ROCHAS_HOSPEDEIRAS": "Alúvio",
+              "PROVINCIA": "Indeterminada",
+              "UF": "PA",
+              "MUNICIPIO": "Itaituba"
+            },
+            "geometry": {
+              "x": -55.67599999999999,
+              "y": -6.062000000000012
+            }
+          },
+          {
+            "attributes": {
+              "ID_OCORRENCIA": 67714,
+              "SUBSTANCIAS": "Cério, Fósforo, Lantânio, Tório",
+              "STATUS_ECONOMICO": "Não explotado",
+              "ROCHAS_HOSPEDEIRAS": "Alúvio",
+              "PROVINCIA": "Indeterminada",
+              "UF": "PA",
+              "MUNICIPIO": "Itaituba"
+            },
+            "geometry": {
+              "x": -55.67599999999999,
+              "y": -6.064999999999998
+            }
+          },
+          {
+            "attributes": {
+              "ID_OCORRENCIA": 67715,
+              "SUBSTANCIAS": "Cério, Fósforo, Lantânio, Tório",
+              "STATUS_ECONOMICO": "Não explotado",
+              "ROCHAS_HOSPEDEIRAS": "Alúvio",
+              "PROVINCIA": "Indeterminada",
+              "UF": "PA",
+              "MUNICIPIO": "Itaituba"
+            },
+            "geometry": {
+              "x": -55.67500000000001,
+              "y": -6.067999999999984
+            }
+          },
+          {
+            "attributes": {
+              "ID_OCORRENCIA": 67716,
+              "SUBSTANCIAS": "Cério, Fósforo, Lantânio, Tório",
+              "STATUS_ECONOMICO": "Não explotado",
+              "ROCHAS_HOSPEDEIRAS": "Alúvio",
+              "PROVINCIA": "Indeterminada",
+              "UF": "PA",
+              "MUNICIPIO": "Itaituba"
+            },
+            "geometry": {
+              "x": -55.639999999999986,
+              "y": -6.007000000000005
+            }
+          },
+          {
+            "attributes": {
+              "ID_OCORRENCIA": 67717,
+              "SUBSTANCIAS": "Cério, Fósforo, Lantânio, Tório",
+              "STATUS_ECONOMICO": "Não explotado",
+              "ROCHAS_HOSPEDEIRAS": null,
+              "PROVINCIA": "Indeterminada",
+              "UF": "PA",
+              "MUNICIPIO": "Itaituba"
+            },
+            "geometry": {
+              "x": -55.67500000000001,
+              "y": -6.055000000000007
+            }
+          },
+          {
+            "attributes": {
+              "ID_OCORRENCIA": 67718,
+              "SUBSTANCIAS": "Cério, Fósforo, Lantânio, Topázio, Tório",
+              "STATUS_ECONOMICO": "Não explotado",
+              "ROCHAS_HOSPEDEIRAS": "Alúvio",
+              "PROVINCIA": "Indeterminada",
+              "UF": "PA",
+              "MUNICIPIO": "Itaituba"
+            },
+            "geometry": {
+              "x": -55.69,
+              "y": -6.019999999999982
+            }
+          },
+          {
+            "attributes": {
+              "ID_OCORRENCIA": 75136,
+              "SUBSTANCIAS": "Cálcio, Fósforo, Terras raras",
+              "STATUS_ECONOMICO": "Não explotado",
+              "ROCHAS_HOSPEDEIRAS": "Folhelho",
+              "PROVINCIA": "Indeterminada",
+              "UF": "PI",
+              "MUNICIPIO": "Geminiano"
+            },
+            "geometry": {
+              "x": -41.39268299999998,
+              "y": -7.217326000000014
+            }
+          },
+          {
+            "attributes": {
+              "ID_OCORRENCIA": 75142,
+              "SUBSTANCIAS": "Cálcio, Fósforo, Terras raras, Tório, Urânio",
+              "STATUS_ECONOMICO": "Não explotado",
+              "ROCHAS_HOSPEDEIRAS": null,
+              "PROVINCIA": "Indeterminada",
+              "UF": "PI",
+              "MUNICIPIO": "Sussuapara"
+            },
+            "geometry": {
+              "x": -41.376648999999986,
+              "y": -7.005161999999984
+            }
+          },
+          {
+            "attributes": {
+              "ID_OCORRENCIA": 75150,
+              "SUBSTANCIAS": "Terras raras, Tório, Urânio",
+              "STATUS_ECONOMICO": "Não explotado",
+              "ROCHAS_HOSPEDEIRAS": "Quartzo arenito ferruginoso",
+              "PROVINCIA": "Indeterminada",
+              "UF": "PI",
+              "MUNICIPIO": "Itainópolis"
+            },
+            "geometry": {
+              "x": -41.569237999999984,
+              "y": -7.482315000000028
+            }
+          },
+          {
+            "attributes": {
+              "ID_OCORRENCIA": 75161,
+              "SUBSTANCIAS": "Cálcio, Fósforo, Terras raras, Tório, Urânio",
+              "STATUS_ECONOMICO": "Não explotado",
+              "ROCHAS_HOSPEDEIRAS": "Material fosfático",
+              "PROVINCIA": "Indeterminada",
+              "UF": "PI",
+              "MUNICIPIO": "Itainópolis"
+            },
+            "geometry": {
+              "x": -41.43838099999999,
+              "y": -7.355318000000011
+            }
+          },
+          {
+            "attributes": {
+              "ID_OCORRENCIA": 75166,
+              "SUBSTANCIAS": "Terras raras, Tório, Urânio",
+              "STATUS_ECONOMICO": "Não explotado",
+              "ROCHAS_HOSPEDEIRAS": "Arenito micáceo",
+              "PROVINCIA": "Indeterminada",
+              "UF": "PI",
+              "MUNICIPIO": "Simplício Mendes"
+            },
+            "geometry": {
+              "x": -41.92155300000002,
+              "y": -7.779271999999992
+            }
+          },
+          {
+            "attributes": {
+              "ID_OCORRENCIA": 75167,
+              "SUBSTANCIAS": "Terras raras, Tório, Urânio",
+              "STATUS_ECONOMICO": "Não explotado",
+              "ROCHAS_HOSPEDEIRAS": "Arenito micáceo",
+              "PROVINCIA": "Indeterminada",
+              "UF": "PI",
+              "MUNICIPIO": "Simplício Mendes"
+            },
+            "geometry": {
+              "x": -41.919668,
+              "y": -7.7791500000000156
+            }
+          },
+          {
+            "attributes": {
+              "ID_OCORRENCIA": 75168,
+              "SUBSTANCIAS": "Terras raras, Tório, Urânio",
+              "STATUS_ECONOMICO": "Não explotado",
+              "ROCHAS_HOSPEDEIRAS": "Arenito micáceo",
+              "PROVINCIA": "Indeterminada",
+              "UF": "PI",
+              "MUNICIPIO": "Isaías Coelho"
+            },
+            "geometry": {
+              "x": -41.71341100000001,
+              "y": -7.801500999999973
+            }
+          },
+          {
+            "attributes": {
+              "ID_OCORRENCIA": 75173,
+              "SUBSTANCIAS": "Terras raras, Tório, Urânio",
+              "STATUS_ECONOMICO": "Não explotado",
+              "ROCHAS_HOSPEDEIRAS": "Arenito fino",
+              "PROVINCIA": "Indeterminada",
+              "UF": "PI",
+              "MUNICIPIO": "Bela Vista do Piauí"
+            },
+            "geometry": {
+              "x": -41.855102999999986,
+              "y": -7.971442000000025
+            }
+          },
+          {
+            "attributes": {
+              "ID_OCORRENCIA": 75175,
+              "SUBSTANCIAS": "Terras raras, Tório, Urânio",
+              "STATUS_ECONOMICO": "Não explotado",
+              "ROCHAS_HOSPEDEIRAS": "Arenito fino",
+              "PROVINCIA": "Indeterminada",
+              "UF": "PI",
+              "MUNICIPIO": "Conceição do Canindé"
+            },
+            "geometry": {
+              "x": -41.69835899999998,
+              "y": -7.865778999999975
+            }
+          },
+          {
+            "attributes": {
+              "ID_OCORRENCIA": 75179,
+              "SUBSTANCIAS": "Cálcio, Fósforo, Terras raras, Tório, Urânio",
+              "STATUS_ECONOMICO": "Não explotado",
+              "ROCHAS_HOSPEDEIRAS": "Material fosfático",
+              "PROVINCIA": "Indeterminada",
+              "UF": "PI",
+              "MUNICIPIO": "Picos"
+            },
+            "geometry": {
+              "x": -41.587222999999994,
+              "y": -7.202862999999979
+            }
+          },
+          {
+            "attributes": {
+              "ID_OCORRENCIA": 60421,
+              "SUBSTANCIAS": "Berílio, Nióbio, Tântalo, Terras raras",
+              "STATUS_ECONOMICO": "Garimpo",
+              "ROCHAS_HOSPEDEIRAS": "Pegmatito",
+              "PROVINCIA": "Borborema",
+              "UF": "RN",
+              "MUNICIPIO": "São Tomé"
+            },
+            "geometry": {
+              "x": -36.06840199999999,
+              "y": -5.98312199999998
+            }
+          },
+          {
+            "attributes": {
+              "ID_OCORRENCIA": 54949,
+              "SUBSTANCIAS": "Quartzo hialino (Cristal de rocha), Terras raras",
+              "STATUS_ECONOMICO": "Garimpo",
+              "ROCHAS_HOSPEDEIRAS": null,
+              "PROVINCIA": "São Francisco",
+              "UF": "MG",
+              "MUNICIPIO": "Olhos-D'Água"
+            },
+            "geometry": {
+              "x": -43.64540962500001,
+              "y": -17.498348168000007
+            }
+          },
+          {
+            "attributes": {
+              "ID_OCORRENCIA": 60888,
+              "SUBSTANCIAS": "Ferro, Terras raras",
+              "STATUS_ECONOMICO": "Não explotado",
+              "ROCHAS_HOSPEDEIRAS": "Nefelina sienito",
+              "PROVINCIA": "Mantiqueira",
+              "UF": "SP",
+              "MUNICIPIO": "Itapirapuã Paulista"
+            },
+            "geometry": {
+              "x": -49.21584005699998,
+              "y": -24.68963401100001
+            }
+          },
+          {
+            "attributes": {
+              "ID_OCORRENCIA": 7308,
+              "SUBSTANCIAS": "Terras raras, Titânio, Zircônio",
+              "STATUS_ECONOMICO": "Mina",
+              "ROCHAS_HOSPEDEIRAS": "Areia",
+              "PROVINCIA": "Mantiqueira",
+              "UF": null,
+              "MUNICIPIO": null
+            },
+            "geometry": {
+              "x": -40.60673796100002,
+              "y": -20.806039095000017
+            }
+          },
+          {
+            "attributes": {
+              "ID_OCORRENCIA": 7759,
+              "SUBSTANCIAS": "Terras raras, Tório, Zircônio",
+              "STATUS_ECONOMICO": "Não explotado",
+              "ROCHAS_HOSPEDEIRAS": "Areia",
+              "PROVINCIA": "Mantiqueira",
+              "UF": null,
+              "MUNICIPIO": null
+            },
+            "geometry": {
+              "x": -40.45868086799999,
+              "y": -20.625483111999984
+            }
+          },
+          {
+            "attributes": {
+              "ID_OCORRENCIA": 40177,
+              "SUBSTANCIAS": "Terras raras, Titânio, Zircônio",
+              "STATUS_ECONOMICO": "Mina",
+              "ROCHAS_HOSPEDEIRAS": "Areia",
+              "PROVINCIA": "Mantiqueira",
+              "UF": null,
+              "MUNICIPIO": null
+            },
+            "geometry": {
+              "x": -40.559035601000005,
+              "y": -20.749650077000013
+            }
+          },
+          {
+            "attributes": {
+              "ID_OCORRENCIA": 40221,
+              "SUBSTANCIAS": "Terras raras, Titânio, Tório",
+              "STATUS_ECONOMICO": "Não explotado",
+              "ROCHAS_HOSPEDEIRAS": "Areia",
+              "PROVINCIA": "Mantiqueira",
+              "UF": null,
+              "MUNICIPIO": null
+            },
+            "geometry": {
+              "x": -40.537848413999996,
+              "y": -20.740771954000024
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

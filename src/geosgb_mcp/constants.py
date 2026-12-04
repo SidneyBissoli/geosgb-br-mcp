@@ -108,7 +108,16 @@ LAYERS: dict[str, Layer] = {
 # 7,8 MB) leva ~11 s e a lista de substâncias ~18 s — 30 seria curto.
 DEFAULT_TIMEOUT = 60.0
 DEFAULT_LIMIT = 100
-MAX_LIMIT = 1000
+# Teto do `limit` pelo que CHEGA ao cliente (~80 mil caracteres: o Claude Code
+# corta a saída de MCP aí), não pelo que a fonte devolve. Medido na sonda das
+# quatro camadas (2026-12-04): com o teto antigo de 1000, uma página saía com
+# 341 mil caracteres (terras raras), 351 mil (ouro em MG) e 441 mil
+# (afloramentos de Santa Bárbara/MG) — o fim da lista nunca chegava. Por item:
+# ~350 caracteres por ocorrência, ~440 por afloramento (toponímia longa, até
+# ~620), ~645 por unidade geológica. 120 pontos e 100 unidades cabem com folga;
+# o portão de tamanho (tests/test_tamanho.py) mede o pior caso ao vivo.
+MAX_LIMIT = 120
+LITHOLOGY_MAX_LIMIT = 100
 
 # Campos que as buscas pedem à fonte (`outFields`) — só os que a resposta
 # usa. Até 2026-09-17 as duas buscas pediam `*` (37 campos) e a resposta

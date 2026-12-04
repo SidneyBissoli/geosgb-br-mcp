@@ -22,6 +22,24 @@ from ..constants import (
 from ..provenance import build_provenance, now_utc_iso
 
 
+def ordenar_por_id(features: list[dict], campo: str) -> list[dict]:
+    """As features em ordem crescente do id da fonte, antes do corte de limit/offset.
+
+    A fonte não pagina e não ordena: devolve na ordem física da camada, que se
+    repetiu nas chamadas medidas (2026-12-04) mas que nada garante. Paginar no
+    cliente sobre essa ordem faz a página 2 de uma chamada continuar a página 1
+    de OUTRA só por sorte; ordenar aqui, sobre o que já baixamos inteiro, tira
+    essa dependência. Id ausente vai para o fim.
+    """
+    return sorted(
+        features,
+        key=lambda f: (
+            (f.get("attributes") or {}).get(campo) is None,
+            (f.get("attributes") or {}).get(campo) or 0,
+        ),
+    )
+
+
 async def search_mineral_occurrences(
     substance: str | None = None,
     uf: str | None = None,
@@ -84,7 +102,9 @@ async def search_mineral_occurrences(
         # Instante real da extração: logo após a resposta do portal.
         provenance = build_provenance("ocorrencias", where_clause, bbox)
 
-        features = result.get("features", [])
+        # Ordem por id antes do corte: a fonte não pagina nem ordena, e a página
+        # `offset` de uma chamada só continua a da anterior se a ordem for nossa.
+        features = ordenar_por_id(result.get("features", []), "ID_OCORRENCIA")
         total_count = len(features)
 
         # Aplicar offset e limit no cliente (API não suporta paginação)
@@ -132,6 +152,7 @@ async def search_rare_earth_occurrences(
     bbox: tuple[float, float, float, float] | None = None,
     include_related_rocks: bool = False,
     limit: int = 100,
+    offset: int = 0,
 ) -> dict:
     """
     Busca específica para ocorrências de Elementos Terras Raras (ETRs).
@@ -144,6 +165,7 @@ async def search_rare_earth_occurrences(
             False desde 2026-09-17: com True, 96% do resultado são pegmatitos
             (2.383 registros contra 74 só por substância).
         limit: Máximo de resultados
+        offset: Quantos pular antes do primeiro (paginação no cliente, desde 0.9.0)
 
     Returns:
         Dicionário com ocorrências de ETRs
@@ -180,11 +202,11 @@ async def search_rare_earth_occurrences(
         )
         provenance = build_provenance("ocorrencias", where_clause, bbox)
 
-        features = result.get("features", [])
+        features = ordenar_por_id(result.get("features", []), "ID_OCORRENCIA")
         total_count = len(features)
 
-        # Aplicar limit no cliente
-        features = features[:limit]
+        # Aplicar offset e limit no cliente (API não suporta paginação)
+        features = features[offset : offset + limit]
 
         occurrences = []
         for feature in features:
@@ -209,6 +231,7 @@ async def search_rare_earth_occurrences(
         return {
             "count": len(occurrences),
             "total_count": total_count,
+            "offset": offset,
             "features": occurrences,
             # Fica ao lado do bloco de proveniência, não dentro dele: é a
             # lista legível dos termos; `provenance.dimension_key.where` é a

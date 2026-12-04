@@ -1,0 +1,321 @@
+{
+  "caso": "fetch-ocorrencia-40362",
+  "tool": "fetch",
+  "args": {
+    "id": "occ:40362"
+  },
+  "gravadoEm": "2026-12-04T18:12:18.028Z",
+  "interacoes": [
+    {
+      "metodo": "GET",
+      "url": "https://geoportal.sgb.gov.br/server/rest/services/geologia/ocorrencias/MapServer/0/query?where=ID_OCORRENCIA+%3D+40362&f=json&outFields=%2A&returnGeometry=true&outSR=4326",
+      "status": 200,
+      "contentType": "application/json; charset=UTF-8",
+      "json": {
+        "displayFieldName": "METODO_GEOPOSICIONAMENTO",
+        "fieldAliases": {
+          "OBJECTID": "OBJECTID",
+          "ID_AFLORAMENTO": "Id do afloramento",
+          "ORIGEM": "Origem",
+          "METODO_GEOPOSICIONAMENTO": "Método de geoposicionamento",
+          "TOPONIMIA": "Toponímia",
+          "MUNICIPIO": "Município",
+          "UF": "Uf",
+          "GEOLOGO": "Geólogo",
+          "DATA_CADASTRO": "Data de cadastro",
+          "TIPO_AFLORAMENTO": "Tipo do afloramento",
+          "DESCRICAO": "Descrição do afloramento",
+          "NUMERO_CAMPO": "Nº de campo",
+          "ROCHAS": "Rochas do afloramento",
+          "SUREG": "Sureg",
+          "PROJETO": "Projeto",
+          "CODIGO_FOLHA": "Código da folha",
+          "FOLHA": "Folha",
+          "ID_OCORRENCIA": "Id da ocorrência",
+          "PROVINCIA": "Privíncia mineral",
+          "STATUS_ECONOMICO": "Status econômico",
+          "IMPORTANCIA": "Importância",
+          "LOCALIZACAO_MINA": "Localização da mina",
+          "SITUACAO_MINA": "Situação da mina",
+          "MOTIVO_INATIVIDADE_MINA": "Motivo da inatividade da mina",
+          "SITUACAO_GARIMPO": "Situação do garimpo",
+          "MOTIVO_INATIVIDADE_GARIMPO": "Motivo da inatividade do garimpo",
+          "SUBSTANCIAS": "Substâncias minerais",
+          "ROCHAS_HOSPEDEIRAS": "Rochas hospedeiras",
+          "ROCHAS_ENCAIXANTES": "Rochas encaixantes",
+          "CLASSES_UTILITARIAS": "Classes utilitárias",
+          "MORFOLOGIA": "Morfologia",
+          "TEXTURAS": "Texturas",
+          "TIPOS_ALTERACAO": "Alterações",
+          "X": "X",
+          "Y": "Y",
+          "DATUM": "DATUM"
+        },
+        "geometryType": "esriGeometryPoint",
+        "spatialReference": {
+          "wkid": 4326,
+          "latestWkid": 4326
+        },
+        "fields": [
+          {
+            "name": "OBJECTID",
+            "type": "esriFieldTypeOID",
+            "alias": "OBJECTID"
+          },
+          {
+            "name": "ID_AFLORAMENTO",
+            "type": "esriFieldTypeInteger",
+            "alias": "Id do afloramento"
+          },
+          {
+            "name": "ORIGEM",
+            "type": "esriFieldTypeString",
+            "alias": "Origem",
+            "length": 255
+          },
+          {
+            "name": "METODO_GEOPOSICIONAMENTO",
+            "type": "esriFieldTypeString",
+            "alias": "Método de geoposicionamento",
+            "length": 50
+          },
+          {
+            "name": "TOPONIMIA",
+            "type": "esriFieldTypeString",
+            "alias": "Toponímia",
+            "length": 180
+          },
+          {
+            "name": "MUNICIPIO",
+            "type": "esriFieldTypeString",
+            "alias": "Município",
+            "length": 254
+          },
+          {
+            "name": "UF",
+            "type": "esriFieldTypeString",
+            "alias": "Uf",
+            "length": 2
+          },
+          {
+            "name": "GEOLOGO",
+            "type": "esriFieldTypeString",
+            "alias": "Geólogo",
+            "length": 255
+          },
+          {
+            "name": "DATA_CADASTRO",
+            "type": "esriFieldTypeDate",
+            "alias": "Data de cadastro",
+            "length": 8
+          },
+          {
+            "name": "TIPO_AFLORAMENTO",
+            "type": "esriFieldTypeString",
+            "alias": "Tipo do afloramento",
+            "length": 50
+          },
+          {
+            "name": "DESCRICAO",
+            "type": "esriFieldTypeString",
+            "alias": "Descrição do afloramento",
+            "length": 1073741822
+          },
+          {
+            "name": "NUMERO_CAMPO",
+            "type": "esriFieldTypeString",
+            "alias": "Nº de campo",
+            "length": 20
+          },
+          {
+            "name": "ROCHAS",
+            "type": "esriFieldTypeString",
+            "alias": "Rochas do afloramento",
+            "length": 1073741822
+          },
+          {
+            "name": "SUREG",
+            "type": "esriFieldTypeString",
+            "alias": "Sureg",
+            "length": 20
+          },
+          {
+            "name": "PROJETO",
+            "type": "esriFieldTypeString",
+            "alias": "Projeto",
+            "length": 255
+          },
+          {
+            "name": "CODIGO_FOLHA",
+            "type": "esriFieldTypeString",
+            "alias": "Código da folha",
+            "length": 18
+          },
+          {
+            "name": "FOLHA",
+            "type": "esriFieldTypeString",
+            "alias": "Folha",
+            "length": 100
+          },
+          {
+            "name": "ID_OCORRENCIA",
+            "type": "esriFieldTypeInteger",
+            "alias": "Id da ocorrência"
+          },
+          {
+            "name": "PROVINCIA",
+            "type": "esriFieldTypeString",
+            "alias": "Privíncia mineral",
+            "length": 255
+          },
+          {
+            "name": "STATUS_ECONOMICO",
+            "type": "esriFieldTypeString",
+            "alias": "Status econômico",
+            "length": 255
+          },
+          {
+            "name": "IMPORTANCIA",
+            "type": "esriFieldTypeString",
+            "alias": "Importância",
+            "length": 255
+          },
+          {
+            "name": "LOCALIZACAO_MINA",
+            "type": "esriFieldTypeString",
+            "alias": "Localização da mina",
+            "length": 255
+          },
+          {
+            "name": "SITUACAO_MINA",
+            "type": "esriFieldTypeString",
+            "alias": "Situação da mina",
+            "length": 255
+          },
+          {
+            "name": "MOTIVO_INATIVIDADE_MINA",
+            "type": "esriFieldTypeString",
+            "alias": "Motivo da inatividade da mina",
+            "length": 255
+          },
+          {
+            "name": "SITUACAO_GARIMPO",
+            "type": "esriFieldTypeString",
+            "alias": "Situação do garimpo",
+            "length": 255
+          },
+          {
+            "name": "MOTIVO_INATIVIDADE_GARIMPO",
+            "type": "esriFieldTypeString",
+            "alias": "Motivo da inatividade do garimpo",
+            "length": 255
+          },
+          {
+            "name": "SUBSTANCIAS",
+            "type": "esriFieldTypeString",
+            "alias": "Substâncias minerais",
+            "length": 1073741822
+          },
+          {
+            "name": "ROCHAS_HOSPEDEIRAS",
+            "type": "esriFieldTypeString",
+            "alias": "Rochas hospedeiras",
+            "length": 1073741822
+          },
+          {
+            "name": "ROCHAS_ENCAIXANTES",
+            "type": "esriFieldTypeString",
+            "alias": "Rochas encaixantes",
+            "length": 1073741822
+          },
+          {
+            "name": "CLASSES_UTILITARIAS",
+            "type": "esriFieldTypeString",
+            "alias": "Classes utilitárias",
+            "length": 1073741822
+          },
+          {
+            "name": "MORFOLOGIA",
+            "type": "esriFieldTypeString",
+            "alias": "Morfologia",
+            "length": 1073741822
+          },
+          {
+            "name": "TEXTURAS",
+            "type": "esriFieldTypeString",
+            "alias": "Texturas",
+            "length": 1073741822
+          },
+          {
+            "name": "TIPOS_ALTERACAO",
+            "type": "esriFieldTypeString",
+            "alias": "Alterações",
+            "length": 1073741822
+          },
+          {
+            "name": "X",
+            "type": "esriFieldTypeDouble",
+            "alias": "X"
+          },
+          {
+            "name": "Y",
+            "type": "esriFieldTypeDouble",
+            "alias": "Y"
+          },
+          {
+            "name": "DATUM",
+            "type": "esriFieldTypeString",
+            "alias": "DATUM",
+            "length": 50
+          }
+        ],
+        "features": [
+          {
+            "attributes": {
+              "OBJECTID": 94099,
+              "ID_AFLORAMENTO": 182483,
+              "ORIGEM": "Oracle",
+              "METODO_GEOPOSICIONAMENTO": "Correlação em base geológica",
+              "TOPONIMIA": "Fazenda Rosa Francisca de Lima",
+              "MUNICIPIO": "Passos",
+              "UF": "MG",
+              "GEOLOGO": "A Definir",
+              "DATA_CADASTRO": 1164326400000,
+              "TIPO_AFLORAMENTO": null,
+              "DESCRICAO": null,
+              "NUMERO_CAMPO": null,
+              "ROCHAS": null,
+              "SUREG": "OUTROS",
+              "PROJETO": null,
+              "CODIGO_FOLHA": null,
+              "FOLHA": null,
+              "ID_OCORRENCIA": 40362,
+              "PROVINCIA": "São Francisco",
+              "STATUS_ECONOMICO": "Indeterminado",
+              "IMPORTANCIA": "Indeterminado",
+              "LOCALIZACAO_MINA": "Mina subterrânea (GPS sem sinal)",
+              "SITUACAO_MINA": "Inativo(a)",
+              "MOTIVO_INATIVIDADE_MINA": "Exaurido(a)",
+              "SITUACAO_GARIMPO": "Inativo(a)",
+              "MOTIVO_INATIVIDADE_GARIMPO": "Exaurido(a)",
+              "SUBSTANCIAS": "Cobalto, Cobre, Cromo, Níquel, Ouro, Platina",
+              "ROCHAS_HOSPEDEIRAS": "Komatiíto",
+              "ROCHAS_ENCAIXANTES": "Gnaisse",
+              "CLASSES_UTILITARIAS": "Metais ferrosos",
+              "MORFOLOGIA": "Maciça",
+              "TEXTURAS": "Disseminada",
+              "TIPOS_ALTERACAO": null,
+              "X": -46.65039171,
+              "Y": -20.86574846,
+              "DATUM": "WGS84"
+            },
+            "geometry": {
+              "x": -46.65039170900002,
+              "y": -20.865748457999985
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

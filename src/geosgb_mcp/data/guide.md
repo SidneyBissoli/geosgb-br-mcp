@@ -51,7 +51,7 @@ responde geoquímica.
   25 em litoestratigrafia.
 - **ponto** (`lon`, `lat`, só em `get_lithology_by_area`): os dois juntos, e
   nunca junto com um bbox.
-- **`limit`** de 1 a 1000 (default 100) e **`offset`** a partir de 0.
+- **`limit`** de 1 a 120 (default 100; em `get_lithology_by_area`, de 1 a 100) e **`offset`** a partir de 0.
 
 ## Limites da fonte
 

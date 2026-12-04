@@ -174,7 +174,9 @@ Read without calling the portal:
 ### What to expect from the source
 
 The SGB geoportal does not paginate: each query downloads everything that matches the
-filter, and `limit`/`offset` are applied afterwards. A filtered search usually answers in
+filter, and `limit`/`offset` are applied afterwards, in ascending id order (`limit` goes up
+to 120, or 100 geological units, so that a page fits in what the client receives;
+`total_count` says how many there are). A filtered search usually answers in
 under a second; a whole state's occurrences take a few seconds; the full substance list takes
 about 20 seconds the first time and then comes from a 24-hour cache. With a "cold" portal,
 the first call can take much longer. That is why outcrops and geological units require a
@@ -220,6 +222,22 @@ The offline suite starts the real server in an in-memory MCP session and checks 
 against the schema it publishes. CI also audits the server with `mcpscore` and requires a
 full score. Every week a job checks that the portal's services still have the fields and
 formats the server expects.
+
+Each tool is tested in four layers, from one table of cases with fixed arguments and
+content checks (`tests/support/tool_cases.py`):
+
+1. **Coverage** (`tests/test_tool_coverage.py`, offline): every tool listed by the server has
+   a case, a recording, a tool-selection query, an answer question and a worst case for the
+   size gates; and every tool with `limit` has `offset`.
+2. **Live** (`tests/test_tools_live.py` and `tests/test_tamanho.py`, with
+   `INTEGRATION_TESTS=1`): each case against the real portal, and the worst case of each
+   tool within the ~80,000 characters a client receives.
+3. **Replay** (`tests/test_tool_replay.py`, offline): each case against the portal's
+   recorded response in `tests/fixtures/tools/`, written only by
+   `python scripts/record_tool_fixtures.py [case id]`.
+4. **Evals** with a real model: `python -m evals.run_answers` asks one question per tool
+   through `claude -p` and checks the facts in the answer; `python -m evals.run_selection`
+   measures tool choice through the Anthropic API (paid; needs `ANTHROPIC_API_KEY`).
 
 Two scripts regenerate the files in `src/geosgb_mcp/data/`:
 `python scripts/gerar_referencia.py` (the substance and province list, read from the portal)

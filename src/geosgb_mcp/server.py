@@ -24,6 +24,7 @@ from .envelope import deep_research_result, provenance_result
 from .constants import (
     DEFAULT_LIMIT,
     LITHOLOGY_BBOX_MAX_DEG2,
+    LITHOLOGY_MAX_LIMIT,
     MAX_LIMIT,
     OUTCROP_BBOX_MAX_DEG2,
     UF,
@@ -138,8 +139,9 @@ Limit = Annotated[
     Field(
         ge=1,
         le=MAX_LIMIT,
-        description=f"Máximo de itens na resposta (1 a {MAX_LIMIT}). A fonte não pagina: "
-        "o corte é feito no cliente, depois de baixar tudo o que casa",
+        description=f"Máximo de itens na resposta (1 a {MAX_LIMIT}); o resto se alcança com "
+        "offset, e total_count diz quantos há. A fonte não pagina: o corte é feito no cliente, "
+        "depois de baixar tudo o que casa, em ordem crescente de id",
     ),
 ]
 Offset = Annotated[
@@ -323,6 +325,9 @@ async def search_rare_earth_occurrences(
         ),
     ] = False,
     limit: Limit = DEFAULT_LIMIT,
+    # Sem offset até 0.8.0: com include_related_rocks o total é 2.383, e o que
+    # passava do limit era inalcançável (sonda das quatro camadas, 2026-12-04).
+    offset: Offset = 0,
 ) -> Annotated[CallToolResult, RareEarthSearchResult]:
     """
     Busca ocorrências de Elementos Terras Raras (ETRs) no Brasil.
@@ -339,7 +344,8 @@ async def search_rare_earth_occurrences(
       registros, 2,7 MB, ~5,5 s — e 2.291 deles (96%) são pegmatitos, que
       hospedam de tudo; use quando o alvo for a rocha, não o elemento.
 
-    A resposta diz os termos que entraram na consulta (search_terms_used).
+    A resposta diz os termos que entraram na consulta (search_terms_used), o
+    total que casa (total_count) e a página pedida (limit/offset).
     """
     from .tools.occurrences import search_rare_earth_occurrences as _search
 
@@ -351,6 +357,7 @@ async def search_rare_earth_occurrences(
             bbox=bbox,
             include_related_rocks=include_related_rocks,
             limit=limit,
+            offset=offset,
         )
     )
 
@@ -480,7 +487,12 @@ async def get_lithology_by_area(
     ] = None,
     limit: Annotated[
         int,
-        Field(ge=1, le=MAX_LIMIT, description=f"Máximo de UNIDADES na resposta (1 a {MAX_LIMIT})"),
+        Field(
+            ge=1,
+            le=LITHOLOGY_MAX_LIMIT,
+            description=f"Máximo de UNIDADES na resposta (1 a {LITHOLOGY_MAX_LIMIT}); o resto "
+            "se alcança com offset",
+        ),
     ] = DEFAULT_LIMIT,
     offset: Annotated[
         int, Field(ge=0, description="Quantas UNIDADES pular antes da primeira devolvida")

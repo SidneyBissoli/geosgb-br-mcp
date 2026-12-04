@@ -1,0 +1,163 @@
+{
+  "caso": "litologia-ponto-belo-horizonte",
+  "tool": "get_lithology_by_area",
+  "args": {
+    "lon": -43.9378,
+    "lat": -19.9208
+  },
+  "gravadoEm": "2026-12-04T18:12:16.956Z",
+  "interacoes": [
+    {
+      "metodo": "GET",
+      "url": "https://geoportal.sgb.gov.br/server/rest/services/geologia/litoestratigrafia_1000000/MapServer/0/query?where=1%3D1&f=json&outFields=SIGLA%2CHIERARQUIA%2CNOME%2CSIGLA_PAI%2CNOME_PAI%2CLITOTIPOS%2CIDADE_MIN%2CIDADE_MAX%2CEON_MIN%2CEON_MAX%2CERA_MIN%2CERA_MAX%2CSISTEMA_MIN%2CSISTEMA_MAX%2CEPOCA_MIN%2CEPOCA_MAX%2CSHAPE.AREA&returnGeometry=false&outSR=4326&geometry=-43.9378%2C-19.9208&geometryType=esriGeometryPoint&spatialRel=esriSpatialRelIntersects&inSR=4326",
+      "status": 200,
+      "contentType": "application/json; charset=UTF-8",
+      "json": {
+        "displayFieldName": "SIGLA",
+        "fieldAliases": {
+          "SIGLA": "Sigla da unidade",
+          "HIERARQUIA": "Hierarquia",
+          "NOME": "Nome da unidade",
+          "SIGLA_PAI": "Sigla da unidade pai",
+          "NOME_PAI": "Nome da unidade pai",
+          "LITOTIPOS": "Litótipos",
+          "IDADE_MIN": "Idade mínima",
+          "IDADE_MAX": "Idade máxima",
+          "EON_MIN": "Eon mínimo",
+          "EON_MAX": "Eon máximo",
+          "ERA_MIN": "Era mínima",
+          "ERA_MAX": "Era máxima",
+          "SISTEMA_MIN": "Período mínimo",
+          "SISTEMA_MAX": "Período máximo",
+          "EPOCA_MIN": "Época mínima",
+          "EPOCA_MAX": "Época máxima",
+          "SHAPE.AREA": "SHAPE.AREA"
+        },
+        "fields": [
+          {
+            "name": "SIGLA",
+            "type": "esriFieldTypeString",
+            "alias": "Sigla da unidade",
+            "length": 180
+          },
+          {
+            "name": "HIERARQUIA",
+            "type": "esriFieldTypeString",
+            "alias": "Hierarquia",
+            "length": 180
+          },
+          {
+            "name": "NOME",
+            "type": "esriFieldTypeString",
+            "alias": "Nome da unidade",
+            "length": 361
+          },
+          {
+            "name": "SIGLA_PAI",
+            "type": "esriFieldTypeString",
+            "alias": "Sigla da unidade pai",
+            "length": 180
+          },
+          {
+            "name": "NOME_PAI",
+            "type": "esriFieldTypeString",
+            "alias": "Nome da unidade pai",
+            "length": 544
+          },
+          {
+            "name": "LITOTIPOS",
+            "type": "esriFieldTypeString",
+            "alias": "Litótipos",
+            "length": 1073741822
+          },
+          {
+            "name": "IDADE_MIN",
+            "type": "esriFieldTypeDouble",
+            "alias": "Idade mínima"
+          },
+          {
+            "name": "IDADE_MAX",
+            "type": "esriFieldTypeDouble",
+            "alias": "Idade máxima"
+          },
+          {
+            "name": "EON_MIN",
+            "type": "esriFieldTypeString",
+            "alias": "Eon mínimo",
+            "length": 180
+          },
+          {
+            "name": "EON_MAX",
+            "type": "esriFieldTypeString",
+            "alias": "Eon máximo",
+            "length": 180
+          },
+          {
+            "name": "ERA_MIN",
+            "type": "esriFieldTypeString",
+            "alias": "Era mínima",
+            "length": 180
+          },
+          {
+            "name": "ERA_MAX",
+            "type": "esriFieldTypeString",
+            "alias": "Era máxima",
+            "length": 180
+          },
+          {
+            "name": "SISTEMA_MIN",
+            "type": "esriFieldTypeString",
+            "alias": "Período mínimo",
+            "length": 180
+          },
+          {
+            "name": "SISTEMA_MAX",
+            "type": "esriFieldTypeString",
+            "alias": "Período máximo",
+            "length": 180
+          },
+          {
+            "name": "EPOCA_MIN",
+            "type": "esriFieldTypeString",
+            "alias": "Época mínima",
+            "length": 180
+          },
+          {
+            "name": "EPOCA_MAX",
+            "type": "esriFieldTypeString",
+            "alias": "Época máxima",
+            "length": 180
+          },
+          {
+            "name": "SHAPE.AREA",
+            "type": "esriFieldTypeDouble",
+            "alias": "SHAPE.AREA"
+          }
+        ],
+        "features": [
+          {
+            "attributes": {
+              "SIGLA": "A34bh",
+              "HIERARQUIA": "Complexo",
+              "NOME": "Complexo Belo Horizonte",
+              "SIGLA_PAI": null,
+              "NOME_PAI": null,
+              "LITOTIPOS": "Biotita gnaisse, Gnaisse, Granodiorito, Migmatito, Ortognaisse",
+              "IDADE_MIN": 2500.1,
+              "IDADE_MAX": 3200.0,
+              "EON_MIN": "Arqueano",
+              "EON_MAX": "Arqueano",
+              "ERA_MIN": "Neoarqueano",
+              "ERA_MAX": "Mesoarqueano",
+              "SISTEMA_MIN": null,
+              "SISTEMA_MAX": null,
+              "EPOCA_MIN": null,
+              "EPOCA_MAX": null,
+              "SHAPE.AREA": 0.345842479424391
+            }
+          }
+        ]
+      }
+    }
+  ]
+}
