@@ -53,3 +53,5 @@ packages = ["src/geosgb_mcp"]
 
 [project.scripts]
 geosgb-mcp = "geosgb_mcp.server:mcp.run"
+# O servidor por Streamable HTTP, que roda no contêiner atrás do Worker (Dockerfile).
+geosgb-mcp-http = "geosgb_mcp.http:main"

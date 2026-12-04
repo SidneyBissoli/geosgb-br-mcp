@@ -39,8 +39,8 @@ from mcp_types.version import SUPPORTED_PROTOCOL_VERSIONS
 from . import __version__
 
 TITLE = "GeoSGB — Serviço Geológico do Brasil"
-# Sem site próprio ainda (roadmap, Sessão 4): o endereço do projeto é o repositório.
-WEBSITE_URL = "https://github.com/SidneyBissoli/geosgb-br-mcp"
+# O domínio da versão hospedada (worker/, Cloudflare): landing, ícone e o /mcp remoto.
+WEBSITE_URL = "https://geosgb.sidneybissoli.com"
 
 INVALID_PARAMS = -32602
 

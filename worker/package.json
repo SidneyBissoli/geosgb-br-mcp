@@ -1,0 +1,29 @@
+{
+  "name": "geosgb-br-mcp-edge",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Worker de borda do geosgb-br-mcp: landing, descoberta, Host/Origin, rate limit e telemetria na frente do Cloudflare Container que roda o servidor Python. Instância do modelo cloudflare-worker-container do mcp-br-commons.",
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@cloudflare/containers": "^0.3.7",
+    "@sbissoli/mcp-surface": "^0.6.0",
+    "@sbissoli/mcp-telemetry": "^0.1.1"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "^5.20261129.1",
+    "@types/node": "^26.6.11",
+    "typescript": "^7.0.2",
+    "vite": "^8.4.0",
+    "vitest": "^5.1.2",
+    "wrangler": "^4.169.1"
+  }
+}

@@ -1,0 +1,12 @@
+# Só pyproject.toml, README.md, LICENSE e src/ entram na imagem (ver Dockerfile).
+.venv
+.git
+**/__pycache__
+dist
+tests
+evals
+docs
+worker
+scripts
+*.md
+!README.md
