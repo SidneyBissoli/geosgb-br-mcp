@@ -17,9 +17,34 @@ nenhuma tool usava — as tools montam os dicts direto de `attributes`. Foram
 removidos: modelo que só o teste dele usa é contrato com ninguém.
 """
 
-from typing import Optional
+from typing import Any, Optional
 
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
+
+# Descrições dos campos de TOPO de cada resposta (desde 0.8.0): é o que o
+# `outputSchema` publica ao cliente e o que a regra
+# `tools_output_properties_documented` do mcpscore mede (ela desce por
+# `properties`, não por `$ref`/`anyOf`/`items`). `Field(description=...)` sem
+# default mantém o campo obrigatório — a regra do cabeçalho segue valendo.
+
+
+def D_PROVENANCE() -> Any:
+    return Field(
+        description="Bloco de proveniência (contrato v1.0 do portfólio): fonte, camada, "
+        "WHERE efetiva, URL que reproduz a consulta, instante da extração em UTC e licença"
+    )
+
+
+def D_ATTRIBUTION() -> Any:
+    return Field(description="URLs de origem distintas desta resposta (a lista de atribuição a citar)")
+
+
+def D_COUNT() -> Any:
+    return Field(description="Quantos itens esta resposta traz (depois de limit/offset)")
+
+
+def D_OFFSET() -> Any:
+    return Field(description="Quantos itens foram pulados antes desta página (o offset pedido)")
 
 
 # --- Proveniência (contrato v1.0 do portfólio; montado em provenance.py) ---
@@ -105,13 +130,16 @@ class OccurrenceSummary(BaseModel):
 class OccurrenceSearchResult(BaseModel):
     """Resposta de `search_mineral_occurrences`."""
 
-    count: int
-    total_count: int
-    offset: int
-    features: list[OccurrenceSummary]
-    provenance: Provenance
+    count: int = D_COUNT()
+    total_count: int = Field(description="Total de ocorrências que atendem ao filtro na fonte")
+    offset: int = D_OFFSET()
+    features: list[OccurrenceSummary] = Field(
+        description="Ocorrências minerais desta página: id, substâncias, status econômico, "
+        "rochas hospedeiras, província, UF, município, projeto e coordenadas"
+    )
+    provenance: Provenance = D_PROVENANCE()
     # Lista canônica de `source_url` distintas (RFC attribution do MCP).
-    attribution: list[str]
+    attribution: list[str] = D_ATTRIBUTION()
 
 
 class RareEarthOccurrence(BaseModel):
@@ -130,45 +158,55 @@ class RareEarthOccurrence(BaseModel):
 class RareEarthSearchResult(BaseModel):
     """Resposta de `search_rare_earth_occurrences`."""
 
-    count: int
-    total_count: int
-    features: list[RareEarthOccurrence]
-    search_terms_used: list[str]
-    provenance: Provenance
+    count: int = D_COUNT()
+    total_count: int = Field(description="Total de ocorrências de terras raras que atendem ao filtro na fonte")
+    features: list[RareEarthOccurrence] = Field(
+        description="Ocorrências de terras raras: id, substâncias, status econômico, rochas "
+        "hospedeiras, província, UF, município e coordenadas"
+    )
+    search_terms_used: list[str] = Field(
+        description="Termos de substância (e, com include_related_rocks, de rocha hospedeira) "
+        "que entraram na consulta"
+    )
+    provenance: Provenance = D_PROVENANCE()
     # Lista canônica de `source_url` distintas (RFC attribution do MCP).
-    attribution: list[str]
+    attribution: list[str] = D_ATTRIBUTION()
 
 
 class OccurrenceDetails(BaseModel):
     """Resposta de `get_occurrence_details`."""
 
-    id: int
-    substance: Optional[str]
-    economic_status: Optional[str]
-    host_rocks: Optional[str]
-    enclosing_rocks: Optional[str]
-    province: Optional[str]
-    utilitarian_class: Optional[str]
-    uf: Optional[str]
-    municipality: Optional[str]
-    project: Optional[str]
-    sheet_code: Optional[str]
-    sheet_name: Optional[str]
-    positioning_method: Optional[str]
-    coordinates: Optional[Coordinates]
-    provenance: Provenance
+    id: int = Field(description="Identificador da ocorrência na fonte (ID_OCORRENCIA)")
+    substance: Optional[str] = Field(description="Substâncias, separadas por vírgula, como a fonte grava")
+    economic_status: Optional[str] = Field(
+        description="Status econômico: Mina, Garimpo, Indeterminado ou Não explotado"
+    )
+    host_rocks: Optional[str] = Field(description="Rochas hospedeiras da mineralização")
+    enclosing_rocks: Optional[str] = Field(description="Rochas encaixantes")
+    province: Optional[str] = Field(description="Província mineral (campo PROVINCIA)")
+    utilitarian_class: Optional[str] = Field(description="Classes utilitárias da substância")
+    uf: Optional[str] = Field(description="Sigla da unidade da federação")
+    municipality: Optional[str] = Field(description="Município, com a grafia da fonte")
+    project: Optional[str] = Field(description="Projeto de mapeamento que cadastrou a ocorrência")
+    sheet_code: Optional[str] = Field(description="Código da folha cartográfica")
+    sheet_name: Optional[str] = Field(description="Nome da folha cartográfica")
+    positioning_method: Optional[str] = Field(description="Método de geoposicionamento do ponto")
+    coordinates: Optional[Coordinates] = Field(description="Coordenadas do ponto em graus WGS84, ou nulo")
+    provenance: Provenance = D_PROVENANCE()
     # Lista canônica de `source_url` distintas (RFC attribution do MCP).
-    attribution: list[str]
+    attribution: list[str] = D_ATTRIBUTION()
 
 
 class SubstanceList(BaseModel):
     """Resposta de `list_mineral_substances`."""
 
-    count: int
-    substances: list[str]
-    provenance: Provenance
+    count: int = Field(description="Quantas substâncias distintas a camada cadastra")
+    substances: list[str] = Field(
+        description="Nomes de substância exatamente como a fonte os grava, em ordem alfabética"
+    )
+    provenance: Provenance = D_PROVENANCE()
     # Lista canônica de `source_url` distintas (RFC attribution do MCP).
-    attribution: list[str]
+    attribution: list[str] = D_ATTRIBUTION()
 
 
 class OutcropSummary(BaseModel):
@@ -194,13 +232,16 @@ class OutcropSummary(BaseModel):
 class OutcropSearchResult(BaseModel):
     """Resposta de `get_geological_outcrops`."""
 
-    count: int
-    total_count: int
-    offset: int
-    features: list[OutcropSummary]
-    provenance: Provenance
+    count: int = D_COUNT()
+    total_count: int = Field(description="Total de afloramentos que atendem ao filtro na fonte")
+    offset: int = D_OFFSET()
+    features: list[OutcropSummary] = Field(
+        description="Afloramentos desta página: id, toponímia, tipo, rochas, UF, município, "
+        "projeto, data de cadastro e coordenadas"
+    )
+    provenance: Provenance = D_PROVENANCE()
     # Lista canônica de `source_url` distintas (RFC attribution do MCP).
-    attribution: list[str]
+    attribution: list[str] = D_ATTRIBUTION()
 
 
 class LithologyUnit(BaseModel):
@@ -249,11 +290,52 @@ class LithologySearchResult(BaseModel):
     `provenance.derived` é True: a resposta é derivada, não a fonte crua.
     """
 
-    count: int
-    total_count: int
-    offset: int
-    polygon_count: int
-    units: list[LithologyUnit]
-    provenance: Provenance
+    count: int = Field(description="Quantas unidades esta resposta traz (depois de limit/offset)")
+    total_count: int = Field(description="Total de unidades distintas (por sigla) que intersectam o recorte")
+    offset: int = Field(description="Quantas unidades foram puladas antes desta página (o offset pedido)")
+    polygon_count: int = Field(
+        description="Total de polígonos lidos da fonte antes da agregação por unidade"
+    )
+    units: list[LithologyUnit] = Field(
+        description="Unidades litoestratigráficas, da maior area_deg2 para a menor (agregadas "
+        "no cliente por sigla; sem geometria)"
+    )
+    provenance: Provenance = D_PROVENANCE()
     # Lista canônica de `source_url` distintas (RFC attribution do MCP).
-    attribution: list[str]
+    attribution: list[str] = D_ATTRIBUTION()
+
+
+# --- Contrato Deep Research (`search` e `fetch`, desde 0.8.0) ---
+# Os campos do contrato da OpenAI, com as descrições pt-BR do
+# `@sbissoli/mcp-search` (contract.ts), mais `provenance`/`attribution` do
+# portfólio ao lado — chave extra não atrapalha o Deep Research.
+
+
+class SearchHit(BaseModel):
+    """Um documento achado por `search`."""
+
+    id: str = Field(min_length=1, description="Identificador único do documento no servidor; é o que `fetch` recebe")
+    title: str = Field(description="Título legível do documento")
+    url: str = Field(description="URL pública canônica do documento — a citação do ChatGPT depende dela")
+
+
+class SearchOutput(BaseModel):
+    """Resposta de `search`."""
+
+    results: list[SearchHit] = Field(description="Documentos encontrados, em ordem de relevância")
+    provenance: Provenance = D_PROVENANCE()
+    attribution: list[str] = D_ATTRIBUTION()
+
+
+class FetchDocument(BaseModel):
+    """Resposta de `fetch`."""
+
+    id: str = Field(min_length=1, description="Identificador único do documento no servidor; é o que `fetch` recebe")
+    title: str = Field(description="Título legível do documento")
+    text: str = Field(description="Conteúdo integral do documento, legível (Markdown)")
+    url: str = Field(description="URL pública canônica do documento — a citação do ChatGPT depende dela")
+    metadata: Optional[dict[str, Any]] = Field(
+        description="Pares chave/valor adicionais sobre o documento (tipo, fonte, período…)"
+    )
+    provenance: Provenance = D_PROVENANCE()
+    attribution: list[str] = D_ATTRIBUTION()

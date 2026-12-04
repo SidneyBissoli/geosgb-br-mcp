@@ -31,6 +31,7 @@ import jsonschema
 import pytest
 from mcp import Client
 
+from geosgb_mcp import deep_research
 from geosgb_mcp import server as server_module
 from geosgb_mcp.constants import (
     BASE_URL,
@@ -529,7 +530,44 @@ CASOS: list[Caso] = [
         {"count": 0, "total_count": 0, "offset": 2, "polygon_count": 0, "units": []},
         camada="litoestratigrafia_1m",
     ),
+    # --- Contrato Deep Research (0.8.0) ---
+    # `search` não vai à fonte: o cenário vazio e o teste de rede abaixo
+    # provam que nenhuma requisição sai (test_search_nao_vai_a_fonte).
+    Caso(
+        "search",
+        "cheio",
+        "substância achada sem acento e sem caixa, id/título/url do contrato",
+        Cenario(),
+        {"query": "niobio"},
+        {"results.0.id": "subst:Nióbio"},
+    ),
+    Caso(
+        "search",
+        "magro",
+        "nada casa: lista vazia, não erro",
+        Cenario(),
+        {"query": "xyzzy plugh"},
+        {"results": []},
+    ),
+    Caso(
+        "fetch",
+        "cheio",
+        "ocorrência ao vivo por occ:<ID>, documento com texto e metadata",
+        CHEIO,
+        {"id": "occ:4101"},
+        {"id": "occ:4101", "metadata.id": 4101, "metadata.uf": "MG"},
+    ),
+    Caso(
+        "fetch",
+        "magro",
+        "ocorrência com campos nulos: título e texto só com o que existe",
+        MAGRO,
+        {"id": "occ:99"},
+        {"id": "occ:99", "metadata.coordinates": None},
+    ),
 ]
+
+DEEP_RESEARCH = ("search", "fetch")
 
 
 # ---------------------------------------------------------------------------
@@ -591,7 +629,14 @@ async def test_structured_content_obedece_ao_output_schema(caso: Caso, esquemas,
     # O texto (dict cru serializado pelo SDK) e o estruturado (modelo
     # serializado) precisam ser o MESMO documento: divergência significa chave
     # que a tool emite e o esquema não declara (ou o contrário, via default).
-    assert json.loads(texto) == no_fio, f"{caso.tool}: content[0].text difere do structuredContent"
+    # Exceção desde 0.8.0: `search`/`fetch` seguem o envelope do contrato Deep
+    # Research — o texto é o objeto do CONTRATO, e o estruturado é esse objeto
+    # mais `provenance`/`attribution` (envelope.deep_research_result).
+    if caso.tool in DEEP_RESEARCH:
+        contrato = {k: v for k, v in no_fio.items() if k not in ("provenance", "attribution")}
+        assert json.loads(texto) == contrato, f"{caso.tool}: content[0].text difere do objeto do contrato"
+    else:
+        assert json.loads(texto) == no_fio, f"{caso.tool}: content[0].text difere do structuredContent"
 
     for caminho, valor in caso.espera.items():
         assert _no_caminho(no_fio, caminho) == valor, f"{caso.tool}: {caminho}"
@@ -756,6 +801,8 @@ async def test_toda_resposta_carrega_proveniencia(caso: Caso, portal):
         assert f"UF = '{caso.args['uf']}'" in where
     if "occurrence_id" in caso.args:
         assert where == f"ID_OCORRENCIA = {caso.args['occurrence_id']}"
+    if caso.tool == "fetch":
+        assert where == f"ID_OCORRENCIA = {caso.args['id'].removeprefix('occ:')}"
     if "bbox_xmin" in caso.args:
         a = caso.args
         esperada = f"{a['bbox_xmin']},{a['bbox_ymin']},{a['bbox_xmax']},{a['bbox_ymax']}"
@@ -777,6 +824,12 @@ async def test_toda_resposta_carrega_proveniencia(caso: Caso, portal):
         assert bloco["derived"] is True
         assert "graus quadrados" in bloco["derivation_note"]
         assert "não a área dentro do recorte" in bloco["derivation_note"]
+    elif caso.tool == "search":
+        # Referência offline (0.8.0): contagens derivadas, servidas do pacote,
+        # com o instante da ida ORIGINAL à fonte (a geração da referência).
+        assert bloco["derived"] is True and "gerar_referencia" in bloco["derivation_note"]
+        assert bloco["served_from_cache"] is True
+        assert bloco["retrieved_at"] == deep_research.reference()["generated_at"]
     else:
         assert bloco["derived"] is False and bloco["derivation_note"] is None
 
