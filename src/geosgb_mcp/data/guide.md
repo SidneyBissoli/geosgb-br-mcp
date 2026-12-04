@@ -6,7 +6,7 @@ offline: lê-lo não vai à fonte.
 
 ## As três camadas servidas
 
-| Camada | Tamanho (medido em 2026-09-17) | Tools |
+| Camada | Tamanho | Tools |
 |---|---|---|
 | Ocorrências minerais | 36.484 registros, 37 campos | `search_mineral_occurrences`, `search_rare_earth_occurrences`, `get_occurrence_details`, `list_mineral_substances` |
 | Afloramentos geológicos | 360.042 pontos em 3.540 municípios | `get_geological_outcrops` |
@@ -53,7 +53,7 @@ responde geoquímica.
   nunca junto com um bbox.
 - **`limit`** de 1 a 1000 (default 100) e **`offset`** a partir de 0.
 
-## Limites da fonte (Sessão 2, medidos em 2026-09-17)
+## Limites da fonte
 
 - **O portal não pagina** (`supportsPagination` false; `resultOffset` responde
   400). Toda busca baixa tudo o que casa e corta no cliente: `limit` e

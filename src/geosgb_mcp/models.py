@@ -210,10 +210,10 @@ class SubstanceList(BaseModel):
 
 
 class OutcropSummary(BaseModel):
-    """Um afloramento na lista de `get_geological_outcrops` (desde 0.6.0).
+    """Um afloramento na lista de `get_geological_outcrops`.
 
     Campos da camada "Afloramentos geológicos" (constants.OUTCROP_FIELDS).
-    `outcrop_type` é nulo em 35% da fonte (medido em 2026-09-17);
+    `outcrop_type` é nulo em cerca de 35% da fonte;
     `registered_at` é a data ISO (`YYYY-MM-DD`) convertida do epoch em
     milissegundos que a fonte grava em `DATA_CADASTRO`, ou nulo.
     """
@@ -245,7 +245,7 @@ class OutcropSearchResult(BaseModel):
 
 
 class LithologyUnit(BaseModel):
-    """Uma unidade litoestratigráfica em `get_lithology_by_area` (desde 0.7.0).
+    """Uma unidade litoestratigráfica em `get_lithology_by_area`.
 
     NÃO é um registro da fonte: é a agregação, no cliente, dos polígonos da
     camada "Unidades litoestratigráficas - 1:1.000.000 [2004]" que têm a
@@ -258,7 +258,7 @@ class LithologyUnit(BaseModel):
     quando a fonte devolve `SIGLA` nula: esses polígonos agregam numa
     unidade sem sigla em vez de sumir, para `polygon_count` somar o total.
     Idades em milhões de anos (Ma); `system_*`/`epoch_*` são nulos em um
-    terço a metade dos polígonos (medido em 2026-09-17).
+    terço a metade dos polígonos.
     """
 
     code: Optional[str]
