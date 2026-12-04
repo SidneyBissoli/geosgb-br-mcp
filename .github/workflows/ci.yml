@@ -88,3 +88,15 @@ jobs:
 
       - name: mcpscore over stdio (fail under 100%)
         run: uvx mcpscore --fail-under 100 --stdio .venv/bin/python -m geosgb_mcp.server
+
+  # O server.json (o que o MCP Registry publica) validado contra o esquema no PR, e não só
+  # na release, que já teria publicado no PyPI quando o registro recusasse.
+  server-json:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+      - name: mcp-publisher validate
+        run: |
+          curl -L "https://github.com/modelcontextprotocol/registry/releases/latest/download/mcp-publisher_linux_amd64.tar.gz" | tar xz mcp-publisher
+          ./mcp-publisher validate

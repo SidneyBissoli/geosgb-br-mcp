@@ -2,7 +2,7 @@
 
 [![CI](https://github.com/SidneyBissoli/geosgb-br-mcp/actions/workflows/ci.yml/badge.svg)](https://github.com/SidneyBissoli/geosgb-br-mcp/actions/workflows/ci.yml)
 ![Python](https://img.shields.io/badge/python-3.10%2B-3776AB)
-![MCP](https://img.shields.io/badge/MCP-stdio-1f6feb)
+![MCP](https://img.shields.io/badge/MCP-stdio%20%7C%20HTTP-1f6feb)
 [![Licença: MIT](https://img.shields.io/badge/licen%C3%A7a-MIT-yellow)](https://github.com/SidneyBissoli/geosgb-br-mcp/blob/master/LICENSE)
 
 🇺🇸 [Read in English](https://github.com/SidneyBissoli/geosgb-br-mcp/blob/master/README.md)
@@ -74,6 +74,19 @@ Licença: Serviço Geológico do Brasil - CPRM (copyrightText do serviço; a fon
 ```
 
 ## Instalação
+
+### Remoto (sem instalar nada)
+
+O servidor está hospedado em **`https://geosgb.sidneybissoli.com/mcp`** (Streamable HTTP, sem
+conta nem chave). No Claude, acrescente como conector personalizado (*Settings → Connectors →
+Add custom connector*) com esse endereço. No Claude Code:
+
+```bash
+claude mcp add --transport http geosgb https://geosgb.sidneybissoli.com/mcp
+```
+
+Qualquer cliente que fale Streamable HTTP usa o mesmo endereço. Para rodar o servidor na sua
+própria máquina, siga as seções abaixo.
 
 ### Pré-requisitos
 
