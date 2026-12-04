@@ -1,0 +1,131 @@
+name: Deploy do Worker e do contêiner
+
+# Publica https://geosgb.sidneybissoli.com/mcp: o Worker de borda (worker/) e o Cloudflare
+# Container que roda `geosgb-mcp-http` (../Dockerfile). Adaptado do deploy-container.yml do
+# sih-br-mcp, o primeiro servidor do portfólio em contêiner.
+#
+# Na TAG, e não a cada push: o deploy reconstrói a imagem e troca a instância, e a tag é o
+# evento que já significa "isto é uma release". O mesmo push de tag dispara o release.yml, que
+# publica no PyPI. Os dois correm em paralelo, porque o contêiner compila do FONTE, não do PyPI.
+# `workflow_dispatch` serve para redeploy sem release nova.
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+# Um deploy por vez, na ordem: produção é um alvo só. Pendente novo substitui pendente velho;
+# o que está rodando nunca é cancelado (deploy pela metade é pior que deploy atrasado).
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+
+env:
+  SITE: https://geosgb.sidneybissoli.com
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    steps:
+      # Sem o token, o job é PULADO com aviso, em vez de falhar.
+      - name: Verificar credencial da Cloudflare
+        id: cf
+        run: |
+          if [ -n "${{ secrets.CLOUDFLARE_DEPLOY_TOKEN }}" ]; then
+            echo "ok=true" >> $GITHUB_OUTPUT
+          else
+            echo "ok=false" >> $GITHUB_OUTPUT
+            echo "::warning::CLOUDFLARE_DEPLOY_TOKEN ausente — deploy pulado."
+          fi
+
+      - if: steps.cf.outputs.ok == 'true'
+        uses: actions/checkout@v7
+
+      - if: steps.cf.outputs.ok == 'true'
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+
+      - if: steps.cf.outputs.ok == 'true'
+        uses: actions/setup-node@v7
+        with:
+          node-version: "22"
+          cache: "npm"
+          cache-dependency-path: worker/package-lock.json
+
+      # Os mesmos portões do CI, antes de subir qualquer coisa. Entre eles, o
+      # tests/test_worker_sync.py: a borda anunciando outra versão ou outras tools que o
+      # contêiner = vermelho aqui, e nada sobe.
+      - if: steps.cf.outputs.ok == 'true'
+        name: Testes do pacote (offline)
+        run: |
+          pip install -e .[dev]
+          pytest -q
+
+      - if: steps.cf.outputs.ok == 'true'
+        name: Typecheck e testes do worker
+        working-directory: worker
+        run: |
+          npm ci
+          npm run typecheck
+          npm test
+
+      # `wrangler deploy` constrói a imagem (Docker do executor), envia ao registro da
+      # Cloudflare e publica o Worker com a rota do domínio próprio.
+      - if: steps.cf.outputs.ok == 'true'
+        name: Deploy via Wrangler
+        working-directory: worker
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_DEPLOY_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+        run: npx wrangler deploy
+
+      # "Respondeu" não é "respondeu a versão nova". São DUAS versões: o /status vem do
+      # Worker (troca em segundos) e o serverInfo do /mcp vem do CONTÊINER, cuja instância
+      # troca minutos depois — o sih passou a guarda lendo só a primeira e serviu a superfície
+      # velha (28/10/2026). Espera as duas baterem com o pyproject.toml.
+      - if: steps.cf.outputs.ok == 'true'
+        name: Versão hospedada (Worker e contêiner) bate com o pyproject.toml
+        run: |
+          ESPERADA=$(python -c "import tomllib;print(tomllib.load(open('pyproject.toml','rb'))['project']['version'])")
+          INIT='{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-11-25","capabilities":{},"clientInfo":{"name":"deploy-guard","version":"1"}}}'
+          for i in $(seq 1 24); do
+            WORKER=$(curl -sS --max-time 30 "$SITE/status" 2>/dev/null \
+              | python -c "import json,sys
+          try: print(json.load(sys.stdin)['version'])
+          except Exception: print('')")
+            CONTAINER=$(curl -sS --max-time 90 -X POST "$SITE/mcp" \
+                -H 'content-type: application/json' -H 'accept: application/json, text/event-stream' \
+                -d "$INIT" 2>/dev/null \
+              | python -c "import json,sys
+          try: print(json.load(sys.stdin)['result']['serverInfo']['version'])
+          except Exception: print('')")
+            echo "tentativa $i: pyproject=$ESPERADA  worker=${WORKER:-(sem resposta)}  contêiner=${CONTAINER:-(sem resposta)}"
+            if [ "$ESPERADA" = "$WORKER" ] && [ "$ESPERADA" = "$CONTAINER" ]; then
+              echo "Worker e contêiner servem a versão $ESPERADA"
+              exit 0
+            fi
+            sleep 20
+          done
+          echo "::error::depois de 8 min o Worker ou o contêiner ainda não serve $ESPERADA"
+          exit 1
+
+      # Uma chamada de tool de verdade pelo domínio público: `tools/list` com as 8 e um
+      # `fetch` local (não vai ao portal do SGB, então portal fora não derruba o deploy).
+      - if: steps.cf.outputs.ok == 'true'
+        name: Chamada real pelo domínio (tools/list + fetch)
+        run: |
+          H=(-H 'content-type: application/json' -H 'accept: application/json, text/event-stream' -H 'mcp-protocol-version: 2025-11-25')
+          N=$(curl -sS --max-time 60 -X POST "$SITE/mcp" "${H[@]}" \
+            -d '{"jsonrpc":"2.0","id":2,"method":"tools/list","params":{}}' \
+            | python -c "import json,sys;print(len(json.load(sys.stdin)['result']['tools']))")
+          echo "tools: $N"; [ "$N" = "8" ]
+          curl -sS --max-time 60 -X POST "$SITE/mcp" "${H[@]}" \
+            -d '{"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"fetch","arguments":{"id":"subst:Lítio"}}}' \
+            | python -c "import json,sys
+          r=json.load(sys.stdin)['result']
+          assert r.get('isError') is not True, r
+          print(r['structuredContent']['title'])"
