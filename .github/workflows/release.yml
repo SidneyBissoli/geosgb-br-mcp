@@ -1,0 +1,65 @@
+name: Release
+
+# Publica no PyPI ao empurrar uma tag v* (ex.: v0.9.0), por Trusted Publishing
+# (OIDC): nenhum token guardado. O PyPI precisa conhecer este publicador antes
+# da primeira vez — projeto geosgb-mcp, dono SidneyBissoli, repositório
+# geosgb-br-mcp, workflow release.yml, ambiente pypi. Modelo: o release.yaml do
+# molde de pacotes Python (C:\dev\claude\templates\python-package).
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - uses: astral-sh/setup-uv@v10.4.0
+        timeout-minutes: 5
+
+      - name: Check that the tag matches the package version
+        run: |
+          version="$(uv version --short)"
+          if [ "v${version}" != "${GITHUB_REF_NAME}" ]; then
+            echo "::error::Tag ${GITHUB_REF_NAME} does not match version ${version} in pyproject.toml"
+            exit 1
+          fi
+
+      - name: Build sdist and wheel
+        run: uv build
+
+      # O executável que o `uvx geosgb-mcp` roda, instalado do wheel num
+      # ambiente isolado: sobe, responde initialize e lista as 8 tools.
+      - name: Smoke-test the wheel over stdio
+        run: uv run --isolated --no-project --with dist/*.whl python scripts/smoke_stdio.py
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: dist
+          path: dist/
+          if-no-files-found: error
+
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment:
+      name: pypi
+      url: https://pypi.org/project/geosgb-mcp/
+    permissions:
+      id-token: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: dist
+          path: dist/
+
+      - uses: pypa/gh-action-pypi-publish@release/v1
