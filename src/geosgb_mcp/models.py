@@ -160,6 +160,7 @@ class RareEarthSearchResult(BaseModel):
 
     count: int = D_COUNT()
     total_count: int = Field(description="Total de ocorrências de terras raras que atendem ao filtro na fonte")
+    offset: int = D_OFFSET()
     features: list[RareEarthOccurrence] = Field(
         description="Ocorrências de terras raras: id, substâncias, status econômico, rochas "
         "hospedeiras, província, UF, município e coordenadas"

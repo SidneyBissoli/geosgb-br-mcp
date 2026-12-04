@@ -19,6 +19,7 @@ from datetime import datetime, timezone
 from ..client import GeoSGBClient
 from ..constants import OUTCROP_FIELDS
 from ..provenance import build_provenance
+from .occurrences import ordenar_por_id
 
 
 def registered_at_iso(epoch_ms: int | float | None) -> str | None:
@@ -77,7 +78,8 @@ async def search_geological_outcrops(
         # Instante real da extração: logo após a resposta do portal.
         provenance = build_provenance("afloramentos", where_clause, bbox)
 
-        features = result.get("features", [])
+        # Ordem por id antes do corte (ver occurrences.ordenar_por_id).
+        features = ordenar_por_id(result.get("features", []), "ID_AFLORAMENTO")
         total_count = len(features)
 
         # Aplicar offset e limit no cliente (API não suporta paginação)

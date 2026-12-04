@@ -165,7 +165,9 @@ Lidos sem ir ao portal:
 ### O que esperar da fonte
 
 O geoportal do SGB não pagina: cada consulta baixa tudo o que casa com o filtro, e o corte
-em `limit`/`offset` é feito depois. Uma busca filtrada costuma responder em menos de um
+em `limit`/`offset` é feito depois, em ordem crescente de id (`limit` vai até 120, ou 100
+unidades geológicas, para que uma página caiba no que o cliente recebe; `total_count` diz
+quantos há). Uma busca filtrada costuma responder em menos de um
 segundo; uma UF inteira de ocorrências leva alguns segundos; a lista completa de substâncias
 leva uns 20 segundos na primeira vez e depois sai de um cache por 24 horas. Com o portal
 "frio", a primeira chamada pode demorar bem mais. É por isso que afloramentos e unidades
@@ -212,6 +214,22 @@ A suíte offline sobe o servidor de verdade numa sessão MCP em memória e confe
 ferramenta contra o esquema que ela publica. O CI também audita o servidor com o `mcpscore`
 e exige nota máxima. Toda semana um job confere se os serviços do portal continuam com os
 campos e formatos que o servidor espera.
+
+Cada ferramenta é testada em quatro camadas, a partir de uma tabela de casos com argumentos
+fixos e conferência de conteúdo (`tests/support/tool_cases.py`):
+
+1. **Cobertura** (`tests/test_tool_coverage.py`, offline): toda ferramenta que o servidor
+   lista tem caso, gravação, consulta de escolha de ferramenta, pergunta de resposta e pior
+   caso para os portões de tamanho; e toda ferramenta com `limit` tem `offset`.
+2. **Ao vivo** (`tests/test_tools_live.py` e `tests/test_tamanho.py`, com
+   `INTEGRATION_TESTS=1`): cada caso contra o portal real, e o pior caso de cada ferramenta
+   dentro dos ~80 mil caracteres que um cliente recebe.
+3. **Reprodução** (`tests/test_tool_replay.py`, offline): cada caso contra a resposta
+   gravada do portal em `tests/fixtures/tools/`, escrita só por
+   `python scripts/record_tool_fixtures.py [id do caso]`.
+4. **Avaliações** com modelo real: `python -m evals.run_answers` faz uma pergunta por
+   ferramenta pelo `claude -p` e confere os fatos da resposta; `python -m evals.run_selection`
+   mede a escolha de ferramenta pela API da Anthropic (paga; pede `ANTHROPIC_API_KEY`).
 
 Dois scripts regeneram os arquivos de `src/geosgb_mcp/data/`:
 `python scripts/gerar_referencia.py` (a lista de substâncias e províncias, lida do portal)

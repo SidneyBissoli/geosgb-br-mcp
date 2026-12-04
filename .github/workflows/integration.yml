@@ -50,8 +50,10 @@ jobs:
           python-version: '3.12'
           activate-environment: true
 
-      - name: Install package + pytest
-        run: uv pip install -e . pytest
+      # `.[dev]` e não só pytest: os casos de conteúdo por tool (quatro camadas,
+      # 0.9.0) são assíncronos e pedem o pytest-asyncio.
+      - name: Install package + test deps
+        run: uv pip install -e ".[dev]"
 
       - name: Endpoints contract against live GeoSGB
         env:
@@ -61,3 +63,22 @@ jobs:
           # chegariam corrompidas ao GitHub, e o painel le o titulo exato.
           PYTHONUTF8: '1'
         run: pytest tests/test_endpoints_contract.py -v
+
+      # Camada 2 das quatro (0.9.0): cada caso de tests/support/tool_cases.py
+      # contra o portal real. Vermelho aqui e verde na reprodução (CI offline)
+      # = a FONTE mudou. Portal fora é pulado e anotado como no passo acima.
+      - name: Tool cases against live GeoSGB
+        if: ${{ !cancelled() }}
+        env:
+          INTEGRATION_TESTS: '1'
+          PYTHONUTF8: '1'
+        run: pytest tests/test_tools_live.py -v
+
+      # Portões de tamanho: o pior caso de cada tool, com o limit padrão e com
+      # o máximo anunciado, cabe nos ~80 mil caracteres que o cliente recebe.
+      - name: Response size gates against live GeoSGB
+        if: ${{ !cancelled() }}
+        env:
+          INTEGRATION_TESTS: '1'
+          PYTHONUTF8: '1'
+        run: pytest tests/test_tamanho.py -v

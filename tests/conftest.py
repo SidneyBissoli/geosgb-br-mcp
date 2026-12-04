@@ -1,7 +1,7 @@
 """Separa a suíte OFFLINE (roda a cada push) da suíte VIVA (bate no geoportal).
 
-`test_client.py`, `test_tools_occurrences.py`, `test_tools_outcrops.py` e
-`test_tools_lithology.py`
+`test_client.py`, `test_tools_occurrences.py`, `test_tools_outcrops.py`,
+`test_tools_lithology.py`, `test_tools_live.py` e `test_tamanho.py`
 consultam o portal real do SGB: servem como vigília, não como gate — um
 portal lento ou fora do ar não pode derrubar um push. Ficam atrás do mesmo
 interruptor que `test_endpoints_contract.py` já usa: `INTEGRATION_TESTS=1`.
@@ -42,6 +42,9 @@ LIVE_MODULES = {
     "test_tools_occurrences.py",
     "test_tools_outcrops.py",
     "test_tools_lithology.py",
+    # Quatro camadas (0.9.0): os casos de conteúdo e os portões de tamanho ao vivo.
+    "test_tools_live.py",
+    "test_tamanho.py",
 }
 
 # Contrato com o painel do portfólio: título FIXO, mensagem "a, b".
