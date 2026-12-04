@@ -1,50 +1,59 @@
-# GeoSGB MCP — dados geológicos do Brasil no seu assistente de IA
+# GeoSGB MCP — Brazilian geological data in your AI assistant
 
 [![CI](https://github.com/SidneyBissoli/geosgb-br-mcp/actions/workflows/ci.yml/badge.svg)](https://github.com/SidneyBissoli/geosgb-br-mcp/actions/workflows/ci.yml)
 ![Python](https://img.shields.io/badge/python-3.10%2B-3776AB)
 ![MCP](https://img.shields.io/badge/MCP-stdio-1f6feb)
-[![Licença: MIT](https://img.shields.io/badge/licen%C3%A7a-MIT-yellow)](LICENSE)
+[![License: MIT](https://img.shields.io/badge/license-MIT-yellow)](LICENSE)
 
-Servidor [MCP](https://modelcontextprotocol.io) que leva ao Claude, ao ChatGPT ou a qualquer
-cliente MCP os dados do **GeoSGB**, o geoportal do **Serviço Geológico do Brasil (SGB/CPRM)**:
-ocorrências minerais, afloramentos geológicos e as unidades do mapa geológico do Brasil.
+🇧🇷 [Leia em Português](https://github.com/SidneyBissoli/geosgb-br-mcp/blob/master/LEIA-ME.md)
 
-Encontrar esses dados hoje exige conhecer o portal ArcGIS do SGB, os nomes das camadas e a
-sintaxe das consultas. Com este servidor, geólogos, pesquisadores, estudantes e analistas do
-setor mineral perguntam em português ("onde há terras raras em Goiás?") e recebem os
-registros da fonte oficial, com coordenadas, município, status econômico e a referência de
-onde cada dado veio.
+An [MCP](https://modelcontextprotocol.io) server that brings to Claude, ChatGPT or any MCP
+client the data of **GeoSGB**, the geoportal of the **Geological Survey of Brazil
+(SGB/CPRM)**: mineral occurrences, geological outcrops and the units of the geological map
+of Brazil.
 
-> **Projeto independente.** Cliente comunitário dos serviços públicos do geoportal, sem
-> vínculo com o Serviço Geológico do Brasil nem endosso dele. Os dados são do SGB; veja
-> [Proveniência e licença dos dados](#proveniência-e-licença-dos-dados).
+Getting at this data today means knowing the SGB's ArcGIS portal, its layer names and its
+query syntax. With this server, geologists, researchers, students and mining-sector analysts
+ask in plain language ("where are the rare earth occurrences in Goiás?") and get the records
+from the official source, with coordinates, municipality, economic status and a reference to
+where each value came from.
 
-## Sumário
+> **Independent project.** A community-built client of the geoportal's public services, not
+> affiliated with or endorsed by the Geological Survey of Brazil. The data belong to the SGB;
+> see [Data provenance and license](#data-provenance-and-license).
 
-- [Perguntas que ele responde](#perguntas-que-ele-responde)
-- [Instalação](#instalação)
-- [Como usar](#como-usar)
-- [Proveniência e licença dos dados](#proveniência-e-licença-dos-dados)
-- [Tecnologias](#tecnologias)
-- [Desenvolvimento e testes](#desenvolvimento-e-testes)
-- [Como contribuir](#como-contribuir)
-- [Licença](#licença)
+## Contents
 
-## Perguntas que ele responde
+- [Questions it answers](#questions-it-answers)
+- [Installation](#installation)
+- [Usage](#usage)
+- [Data provenance and license](#data-provenance-and-license)
+- [Built with](#built-with)
+- [Development and tests](#development-and-tests)
+- [Contributing](#contributing)
+- [License](#license)
 
-Em linguagem natural, dentro do cliente MCP. O assistente escolhe a ferramenta e os filtros:
+## Questions it answers
 
-| Pergunta | O que o servidor faz |
+In plain language, inside the MCP client. The assistant picks the tool and the filters:
+
+| Question | What the server does |
 |---|---|
-| Onde há ocorrências de terras raras em Goiás? | busca de terras raras em GO: Catalão, Ouvidor, Nova Roma… |
-| Quais minerais ocorrem na região de Araxá (MG)? | ocorrências num retângulo em torno de Araxá: nióbio, fósforo, bário… |
-| Quais minas de ouro estão cadastradas em Minas Gerais? | substância "Ouro", UF "MG", status econômico "Mina" |
-| Liste ocorrências de lítio no Brasil | substância "Lítio", o país inteiro |
-| Que unidade geológica está sob Belo Horizonte? | consulta por ponto no mapa geológico 1:1.000.000 |
-| Quais afloramentos o SGB descreveu em Ouro Preto? | afloramentos por UF e município |
+| Where are the rare earth occurrences in Goiás? | rare-earth search in GO: Catalão, Ouvidor, Nova Roma… |
+| Which minerals occur around Araxá (MG)? | occurrences in a rectangle around Araxá: niobium, phosphorus, barium… |
+| Which gold mines are recorded in Minas Gerais? | substance "Ouro", state "MG", economic status "Mina" |
+| List lithium occurrences in Brazil | substance "Lítio", the whole country |
+| Which geological unit lies beneath Belo Horizonte? | point query on the 1:1,000,000 geological map |
+| Which outcrops has the SGB described in Ouro Preto? | outcrops by state and municipality |
 
-Um exemplo de resposta, para a unidade sob o centro de Belo Horizonte (trecho; a resposta
-completa traz também eras, períodos e o bloco de proveniência inteiro):
+**The source is in Portuguese.** You can ask in English, but substance names, economic
+statuses and municipalities are matched with the source's Portuguese spelling, accents
+included: "Ouro" (gold), "Lítio" (lithium), "Nióbio" (niobium), "Terras raras" (rare
+earths). The assistant translates when it builds the filters, and `list_mineral_substances`
+returns the exact names. Records come back with the source's Portuguese values.
+
+A sample response, for the unit beneath downtown Belo Horizonte (excerpt; the full response
+also carries eras, periods and the whole provenance block):
 
 ```json
 {
@@ -63,7 +72,8 @@ completa traz também eras, períodos e o bloco de proveniência inteiro):
 }
 ```
 
-E o rodapé que acompanha toda resposta, para quem lê só o texto:
+And the footer that comes with every response, for clients that only show text (it is
+written in Portuguese, like the source):
 
 ```text
 ---
@@ -71,18 +81,18 @@ Fonte: Serviço Geológico do Brasil (SGB/CPRM) — GeoSGB · https://geoportal.
 Licença: Serviço Geológico do Brasil - CPRM (copyrightText do serviço; a fonte não declara licença de uso).
 ```
 
-## Instalação
+## Installation
 
-### Pré-requisitos
+### Prerequisites
 
-- [uv](https://docs.astral.sh/uv/getting-started/installation/) (recomendado), que baixa o
-  Python e as dependências sozinho; **ou** Python 3.10 ou mais novo, com `pip`.
-- Acesso à internet: as consultas vão ao geoportal do SGB na hora da pergunta.
-- Nenhuma conta, chave ou cadastro.
+- [uv](https://docs.astral.sh/uv/getting-started/installation/) (recommended), which fetches
+  Python and the dependencies by itself; **or** Python 3.10 or newer, with `pip`.
+- Internet access: queries go to the SGB geoportal when the question is asked.
+- No account, key or sign-up.
 
 ### Claude Desktop
 
-Abra o arquivo de configuração (*Settings → Developer → Edit Config*) e acrescente:
+Open the configuration file (*Settings → Developer → Edit Config*) and add:
 
 ```json
 {
@@ -95,7 +105,7 @@ Abra o arquivo de configuração (*Settings → Developer → Edit Config*) e ac
 }
 ```
 
-Reinicie o Claude Desktop. As ferramentas aparecem sob o nome `geosgb`.
+Restart Claude Desktop. The tools show up under the name `geosgb`.
 
 ### Claude Code
 
@@ -103,127 +113,127 @@ Reinicie o Claude Desktop. As ferramentas aparecem sob o nome `geosgb`.
 claude mcp add geosgb -- uvx --from git+https://github.com/SidneyBissoli/geosgb-br-mcp geosgb-mcp
 ```
 
-### Outros clientes MCP
+### Other MCP clients
 
-Serve qualquer cliente que rode servidores por stdio, com o mesmo comando:
+Any client that runs servers over stdio works, with the same command:
 
 ```bash
 uvx --from git+https://github.com/SidneyBissoli/geosgb-br-mcp geosgb-mcp
 ```
 
-### A partir do código
+### From source
 
 ```bash
 git clone https://github.com/SidneyBissoli/geosgb-br-mcp
 cd geosgb-br-mcp
 pip install -e .
-geosgb-mcp            # ou: python -m geosgb_mcp.server
+geosgb-mcp            # or: python -m geosgb_mcp.server
 ```
 
-## Como usar
+## Usage
 
-### Ferramentas
+### Tools
 
-| Ferramenta | Para quê | Filtro obrigatório |
+| Tool | What for | Required filter |
 |---|---|---|
-| `search_mineral_occurrences` | Ocorrências minerais por substância, UF, município, status econômico e/ou retângulo | nenhum |
-| `search_rare_earth_occurrences` | Busca pronta de terras raras por UF e/ou retângulo | nenhum |
-| `get_occurrence_details` | O registro completo de uma ocorrência: rochas, província, folha, projeto | o `id` |
-| `list_mineral_substances` | Todas as substâncias, com a grafia exata que a busca exige | — |
-| `get_geological_outcrops` | Afloramentos: rocha descrita em campo, não minério | UF + município, ou retângulo de até 1 grau quadrado |
-| `get_lithology_by_area` | Unidades do mapa geológico 1:1.000.000 num retângulo ou sob um ponto | retângulo de até 25 graus quadrados, ou um ponto |
-| `search` / `fetch` | Contrato Deep Research do ChatGPT: acha substâncias e províncias minerais e lê um documento | — |
+| `search_mineral_occurrences` | Mineral occurrences by substance, state, municipality, economic status and/or rectangle | none |
+| `search_rare_earth_occurrences` | Ready-made rare-earth search by state and/or rectangle | none |
+| `get_occurrence_details` | The full record of one occurrence: rocks, province, map sheet, project | the `id` |
+| `list_mineral_substances` | Every substance, with the exact spelling the search requires | — |
+| `get_geological_outcrops` | Outcrops: rock described in the field, not ore | state + municipality, or a rectangle of up to 1 square degree |
+| `get_lithology_by_area` | Units of the 1:1,000,000 geological map in a rectangle or beneath a point | a rectangle of up to 25 square degrees, or a point |
+| `search` / `fetch` | ChatGPT Deep Research contract: finds mineral substances and provinces and reads a document | — |
 
-Todas são somente leitura. Um pedido sem o filtro obrigatório é recusado antes de ir ao
-portal, com uma mensagem que diz o que faltou.
+All tools are read-only. A request without the required filter is refused before it reaches
+the portal, with a message saying what was missing.
 
-### Recursos (resources)
+### Resources
 
-Lidos sem ir ao portal:
+Read without calling the portal:
 
-- `geosgb://guide`: o guia de uso, com o fluxo das ferramentas, o que cada filtro aceita e
-  os limites da fonte.
-- `geosgb://reference/substances`: as substâncias e as províncias minerais cadastradas, com
-  o número de ocorrências de cada uma.
+- `geosgb://guide`: the usage guide, with the tool flow, what each filter accepts and the
+  source's limits (in Portuguese).
+- `geosgb://reference/substances`: the recorded substances and mineral provinces, with the
+  number of occurrences of each.
 
-### Como preencher os filtros
+### Filling in the filters
 
-- **UF** é a sigla em maiúsculas: `"MG"`, não `"mg"` nem `"Minas"`.
-- **Substância e município seguem a grafia da fonte, com acento.** "Nióbio" encontra
-  centenas de ocorrências; "Niobio" não encontra nenhuma. Na dúvida, o assistente consulta
+- **State (`uf`)** is the two-letter code in capitals: `"MG"`, not `"mg"` or `"Minas"`.
+- **Substance and municipality follow the source's spelling, accents included.** "Nióbio"
+  finds hundreds of occurrences; "Niobio" finds none. When in doubt, the assistant calls
   `list_mineral_substances`.
-- **Status econômico** é um de quatro valores: "Mina", "Garimpo", "Indeterminado" ou
-  "Não explotado".
-- **Retângulo (bbox)** em graus WGS84, com os quatro cantos (`bbox_xmin`, `bbox_ymin`,
-  `bbox_xmax`, `bbox_ymax`) ou nenhum.
-- **Terras raras:** por padrão a busca olha a substância. Com `include_related_rocks=True`
-  soma as rochas que costumam hospedá-las e traz muito mais registros, quase todos
-  pegmatitos; use quando o alvo for a rocha, não o elemento.
+- **Economic status** is one of four values: "Mina" (mine), "Garimpo" (artisanal mining),
+  "Indeterminado" (undetermined) or "Não explotado" (not exploited).
+- **Rectangle (bbox)** in WGS84 degrees, with all four corners (`bbox_xmin`, `bbox_ymin`,
+  `bbox_xmax`, `bbox_ymax`) or none.
+- **Rare earths:** by default the search looks at the substance. With
+  `include_related_rocks=True` it adds the rocks that typically host them and returns many
+  more records, almost all of them pegmatites; use it when the target is the rock, not the
+  element.
 
-### O que esperar da fonte
+### What to expect from the source
 
-O geoportal do SGB não pagina: cada consulta baixa tudo o que casa com o filtro, e o corte
-em `limit`/`offset` é feito depois. Uma busca filtrada costuma responder em menos de um
-segundo; uma UF inteira de ocorrências leva alguns segundos; a lista completa de substâncias
-leva uns 20 segundos na primeira vez e depois sai de um cache por 24 horas. Com o portal
-"frio", a primeira chamada pode demorar bem mais. É por isso que afloramentos e unidades
-geológicas exigem recorte: são centenas de milhares de pontos e dezenas de milhares de
-polígonos.
+The SGB geoportal does not paginate: each query downloads everything that matches the
+filter, and `limit`/`offset` are applied afterwards. A filtered search usually answers in
+under a second; a whole state's occurrences take a few seconds; the full substance list takes
+about 20 seconds the first time and then comes from a 24-hour cache. With a "cold" portal,
+the first call can take much longer. That is why outcrops and geological units require a
+cut: they are hundreds of thousands of points and tens of thousands of polygons.
 
-Em `get_lithology_by_area` a resposta é calculada pelo servidor: o portal devolve polígonos
-e o servidor os agrupa por unidade. O campo `area_deg2` soma a área dos polígonos inteiros
-que tocam o recorte, em graus quadrados. Serve para ordenar as unidades, não para medir a
-área dentro do recorte.
+In `get_lithology_by_area` the response is computed by the server: the portal returns
+polygons and the server groups them by unit. The `area_deg2` field sums the area of the
+whole polygons that touch the cut, in square degrees. It is for ranking the units, not for
+measuring the area inside the cut.
 
-## Proveniência e licença dos dados
+## Data provenance and license
 
-Toda resposta diz de onde veio, em três lugares:
+Every response says where it came from, in three places:
 
-- no bloco `provenance` do resultado: camada consultada, filtro aplicado, URL que reproduz
-  a consulta no portal e instante da extração;
-- no `_meta` da resposta, para clientes que auditam ou exibem a fonte;
-- no rodapé de texto mostrado acima, para clientes que só mostram texto.
+- in the result's `provenance` block: layer queried, filter applied, a URL that reproduces
+  the query on the portal, and the extraction timestamp;
+- in the response's `_meta`, for clients that audit or display the source;
+- in the text footer shown above, for clients that only show text.
 
-O SGB não declara licença de uso para esses serviços: publica apenas o aviso "Serviço
-Geológico do Brasil - CPRM" e informa em [sgb.gov.br/dados-abertos](https://www.sgb.gov.br/dados-abertos)
-não ter Plano de Dados Abertos. Ao usar os dados, cite:
+The SGB declares no license of use for these services: it publishes only the notice "Serviço
+Geológico do Brasil - CPRM", and states at [sgb.gov.br/dados-abertos](https://www.sgb.gov.br/dados-abertos)
+that it has no Open Data Plan. When using the data, cite:
 **Fonte: Serviço Geológico do Brasil (SGB/CPRM) — GeoSGB**.
 
-## Tecnologias
+## Built with
 
-- Python 3.10+, com o [SDK oficial do MCP](https://github.com/modelcontextprotocol/python-sdk)
-- [httpx](https://www.python-httpx.org/) para as consultas ao portal ArcGIS REST do SGB
-- [Pydantic](https://docs.pydantic.dev/) para os esquemas de entrada e saída que o servidor
-  publica ao cliente
-- pytest e jsonschema nos testes; [mcpscore](https://pypi.org/project/mcpscore/) na
-  auditoria de conformidade MCP
+- Python 3.10+, with the official [MCP SDK](https://github.com/modelcontextprotocol/python-sdk)
+- [httpx](https://www.python-httpx.org/) for the queries to the SGB's ArcGIS REST portal
+- [Pydantic](https://docs.pydantic.dev/) for the input and output schemas the server
+  publishes to the client
+- pytest and jsonschema in the tests; [mcpscore](https://pypi.org/project/mcpscore/) for the
+  MCP conformance audit
 
-## Desenvolvimento e testes
+## Development and tests
 
 ```bash
 pip install -e ".[dev]"
-pytest                       # suíte offline, com o portal simulado (é a do CI)
-INTEGRATION_TESTS=1 pytest   # inclui as suítes contra o geoportal real
+pytest                       # offline suite, with a simulated portal (the one CI runs)
+INTEGRATION_TESTS=1 pytest   # adds the suites that hit the real geoportal
 ```
 
-A suíte offline sobe o servidor de verdade numa sessão MCP em memória e confere cada
-ferramenta contra o esquema que ela publica. O CI também audita o servidor com o `mcpscore`
-e exige nota máxima. Toda semana um job confere se os serviços do portal continuam com os
-campos e formatos que o servidor espera.
+The offline suite starts the real server in an in-memory MCP session and checks each tool
+against the schema it publishes. CI also audits the server with `mcpscore` and requires a
+full score. Every week a job checks that the portal's services still have the fields and
+formats the server expects.
 
-Dois scripts regeneram os arquivos de `src/geosgb_mcp/data/`:
-`python scripts/gerar_referencia.py` (a lista de substâncias e províncias, lida do portal)
-e `uv run --no-project --with pillow python scripts/gerar_icone.py` (o ícone).
+Two scripts regenerate the files in `src/geosgb_mcp/data/`:
+`python scripts/gerar_referencia.py` (the substance and province list, read from the portal)
+and `uv run --no-project --with pillow python scripts/gerar_icone.py` (the icon).
 
-## Como contribuir
+## Contributing
 
-- **Achou um erro ou um dado estranho?** Abra uma
-  [issue](https://github.com/SidneyBissoli/geosgb-br-mcp/issues) com a pergunta feita, a
-  ferramenta e os filtros usados e o que esperava ver.
-- **Quer propor uma mudança?** Abra uma issue antes de um pull request grande, para
-  combinarmos o desenho. No pull request, rode `pytest` e acrescente testes para o que mudou.
+- **Found an error or odd data?** Open an
+  [issue](https://github.com/SidneyBissoli/geosgb-br-mcp/issues) with the question asked,
+  the tool and filters used, and what you expected to see. English or Portuguese.
+- **Want to propose a change?** Open an issue before a large pull request, so we can agree
+  on the design. In the pull request, run `pytest` and add tests for what changed.
 
-## Licença
+## License
 
-Código sob a licença [MIT](LICENSE). Os dados consultados são do Serviço Geológico do Brasil;
-veja [Proveniência e licença dos dados](#proveniência-e-licença-dos-dados).
+Code under the [MIT](LICENSE) license. The data queried belong to the Geological Survey of
+Brazil; see [Data provenance and license](#data-provenance-and-license).
