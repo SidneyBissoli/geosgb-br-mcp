@@ -1,0 +1,38 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.SidneyBissoli/geosgb-br-mcp",
+  "title": "GeoSGB — Serviço Geológico do Brasil",
+  "description": "Brazil geology from GeoSGB (Geological Survey of Brazil): mineral occurrences, outcrops, lithology.",
+  "websiteUrl": "https://geosgb.sidneybissoli.com",
+  "icons": [
+    {
+      "src": "https://geosgb.sidneybissoli.com/icon.png",
+      "mimeType": "image/png",
+      "sizes": [
+        "512x512"
+      ]
+    }
+  ],
+  "repository": {
+    "url": "https://github.com/SidneyBissoli/geosgb-br-mcp",
+    "source": "github"
+  },
+  "version": "0.9.0",
+  "packages": [
+    {
+      "registryType": "pypi",
+      "registryBaseUrl": "https://pypi.org",
+      "identifier": "geosgb-mcp",
+      "version": "0.9.0",
+      "transport": {
+        "type": "stdio"
+      }
+    }
+  ],
+  "remotes": [
+    {
+      "type": "streamable-http",
+      "url": "https://geosgb.sidneybissoli.com/mcp"
+    }
+  ]
+}

@@ -63,3 +63,36 @@ jobs:
           path: dist/
 
       - uses: pypa/gh-action-pypi-publish@release/v1
+
+  # O MCP Registry, depois do PyPI: o registro confere a posse do pacote lendo a linha
+  # `mcp-name: io.github.SidneyBissoli/geosgb-br-mcp` no README publicado NO PyPI, então
+  # a versão precisa estar lá antes. Autentica por OIDC do GitHub (sem token).
+  registry:
+    needs: publish
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      id-token: write
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Esperar o PyPI expor a versão
+        run: |
+          V=$(python3 -c "import tomllib;print(tomllib.load(open('pyproject.toml','rb'))['project']['version'])")
+          for i in $(seq 1 30); do
+            if curl -sf "https://pypi.org/pypi/geosgb-mcp/$V/json" > /dev/null; then echo "PyPI tem $V"; exit 0; fi
+            sleep 20
+          done
+          echo "::error::geosgb-mcp $V não apareceu no PyPI em 10 min"; exit 1
+
+      - name: Instalar mcp-publisher
+        run: |
+          curl -L "https://github.com/modelcontextprotocol/registry/releases/latest/download/mcp-publisher_linux_amd64.tar.gz" | tar xz mcp-publisher
+          ./mcp-publisher --help > /dev/null
+
+      - name: Validar, autenticar e publicar
+        run: |
+          ./mcp-publisher validate
+          ./mcp-publisher login github-oidc
+          ./mcp-publisher publish
