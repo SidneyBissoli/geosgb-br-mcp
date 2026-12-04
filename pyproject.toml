@@ -1,7 +1,7 @@
 [project]
 name = "geosgb-mcp"
 version = "0.8.0"
-description = "MCP connector para dados geológicos do Serviço Geológico do Brasil"
+description = "MCP server for the geological data of the Geological Survey of Brazil (SGB/CPRM): mineral occurrences, outcrops and geological map units"
 readme = "README.md"
 requires-python = ">=3.10"
 license = {text = "MIT"}
