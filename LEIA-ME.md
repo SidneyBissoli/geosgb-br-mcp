@@ -38,10 +38,12 @@ Em linguagem natural, dentro do cliente MCP. O assistente escolhe a ferramenta e
 
 | Pergunta | O que o servidor faz |
 |---|---|
+| Quais substâncias minerais o SGB registra? | todas as substâncias da camada de ocorrências, com a grafia exata que a busca exige |
 | Onde há ocorrências de terras raras em Goiás? | busca de terras raras em GO: Catalão, Ouvidor, Nova Roma… |
 | Quais minerais ocorrem na região de Araxá (MG)? | ocorrências num retângulo em torno de Araxá: nióbio, fósforo, bário… |
 | Quais minas de ouro estão cadastradas em Minas Gerais? | substância "Ouro", UF "MG", status econômico "Mina" |
 | Liste ocorrências de lítio no Brasil | substância "Lítio", o país inteiro |
+| Me dê os detalhes da ocorrência 40362 | o registro completo: cobalto, cobre, cromo, níquel, ouro e platina em komatiíto, província São Francisco, Passos (MG) |
 | Que unidade geológica está sob Belo Horizonte? | consulta por ponto no mapa geológico 1:1.000.000 |
 | Quais afloramentos o SGB descreveu em Ouro Preto? | afloramentos por UF e município |
 

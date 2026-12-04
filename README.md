@@ -39,10 +39,12 @@ In plain language, inside the MCP client. The assistant picks the tool and the f
 
 | Question | What the server does |
 |---|---|
+| Which mineral substances does the SGB record? | every substance in the occurrence layer, with the exact spelling the search needs |
 | Where are the rare earth occurrences in Goiás? | rare-earth search in GO: Catalão, Ouvidor, Nova Roma… |
 | Which minerals occur around Araxá (MG)? | occurrences in a rectangle around Araxá: niobium, phosphorus, barium… |
 | Which gold mines are recorded in Minas Gerais? | substance "Ouro", state "MG", economic status "Mina" |
 | List lithium occurrences in Brazil | substance "Lítio", the whole country |
+| Give me the details of occurrence 40362 | the full record: cobalt, copper, chromium, nickel, gold and platinum in komatiite, São Francisco province, Passos (MG) |
 | Which geological unit lies beneath Belo Horizonte? | point query on the 1:1,000,000 geological map |
 | Which outcrops has the SGB described in Ouro Preto? | outcrops by state and municipality |
 
