@@ -45,17 +45,17 @@ from .models import (
 INSTRUCTIONS = (
     "Ocorrências minerais, afloramentos geológicos e unidades litoestratigráficas "
     "do Brasil a partir do GeoSGB, o geoportal do Serviço Geológico do Brasil "
-    "(SGB/CPRM): a camada \"Ocorrências minerais\" (36.484 registros em 2026-09-17), "
+    "(SGB/CPRM): a camada \"Ocorrências minerais\" (36.484 registros), "
     "com substâncias, status econômico, rochas hospedeiras, província, UF, município "
-    "e coordenadas; a camada \"Afloramentos geológicos\" (360.042 pontos em "
-    "2026-09-17), com toponímia, tipo de afloramento, rochas, município, UF, projeto, "
+    "e coordenadas; a camada \"Afloramentos geológicos\" (360.042 pontos), "
+    "com toponímia, tipo de afloramento, rochas, município, UF, projeto, "
     "data de cadastro e coordenadas; e a camada \"Unidades litoestratigráficas - "
     "1:1.000.000 [2004]\" (46.712 polígonos), com sigla, nome, hierarquia, unidade-pai, "
     "litotipos, idade mínima e máxima em milhões de anos e éon/era/sistema/época. "
     "Qual tool para qual pergunta: search_mineral_occurrences filtra por substância, "
     "UF, município, status econômico e/ou retângulo geográfico (bbox em WGS84); "
     "search_rare_earth_occurrences é a busca pronta de terras raras (ETR) por "
-    "termos de substância (default; 74 registros em 2026-09-17) e, com "
+    "termos de substância (default; 74 registros) e, com "
     "include_related_rocks=True, também por rochas hospedeiras típicas — atenção: "
     "esse modo traz 2.383 registros e 96% deles são pegmatitos, não ETR; "
     "get_occurrence_details traz o registro completo de UMA ocorrência pelo id; "
@@ -74,7 +74,7 @@ INSTRUCTIONS = (
     "dele, e provenance.derived é true nessa tool. "
     "Como preencher: uf é a sigla em MAIÚSCULAS (\"MG\", não \"mg\" nem \"Minas\"); "
     "economic_status aceita exatamente \"Mina\", \"Garimpo\", \"Indeterminado\" ou "
-    "\"Não explotado\" (valores medidos na fonte em 2026-09-17; não existe "
+    "\"Não explotado\" (não existe "
     "\"Ocorrência\"); em search_mineral_occurrences, substance e municipality "
     "casam por LIKE sensível a caixa e acento — use a grafia da fonte (\"Nióbio\", "
     "não \"Niobio\"; \"Terras raras\"), que list_mineral_substances devolve; em "
@@ -330,7 +330,7 @@ async def search_rare_earth_occurrences(
     ETRs são 17 elementos químicos estratégicos para tecnologias de transição
     energética, incluindo lantanídeos, escândio e ítrio.
 
-    Dois modos, medidos na fonte em 2026-09-17 (Brasil inteiro):
+    Dois modos (Brasil inteiro):
     - include_related_rocks=False (default): só por substância (13 termos —
       "Terras raras", "Cério", "Lantânio", "Monazita"...): 74 registros,
       60 KB, ~1,5 s.
@@ -391,7 +391,7 @@ async def list_mineral_substances() -> Annotated[CallToolResult, SubstanceList]:
     ocorrências de cada substância, sem ir à fonte.
 
     Custo: a fonte não agrega este campo, então a primeira chamada do processo
-    baixa a camada inteira (~20 s em 2026-09-17); as seguintes, por 24 h, saem
+    baixa a camada inteira (~20 s); as seguintes, por 24 h, saem
     de um cache em processo (< 50 ms). `provenance.served_from_cache` diz qual
     foi e `provenance.retrieved_at` é sempre o instante da ida real à fonte.
     """
@@ -420,7 +420,7 @@ async def get_geological_outcrops(
     """
     Lista afloramentos geológicos (pontos de observação de rocha em campo) do
     banco de dados do Serviço Geológico do Brasil — camada "Afloramentos
-    geológicos", 360.042 pontos em 3.540 municípios (2026-09-17). Não são
+    geológicos", 360.042 pontos em 3.540 municípios. Não são
     ocorrências minerais: para essas, use search_mineral_occurrences.
 
     Filtro OBRIGATÓRIO, um dos dois:
@@ -433,7 +433,7 @@ async def get_geological_outcrops(
     Cada afloramento traz id, toponímia, tipo, rochas, UF, município, projeto,
     data de cadastro (YYYY-MM-DD) e coordenadas.
 
-    Custo (medido pela tool em 2026-09-17): a fonte não pagina — a busca
+    Custo: a fonte não pagina — a busca
     baixa tudo que casa (8 campos + coordenadas) e corta no cliente. Santa
     Bárbara/MG: 1.333 pontos, 0,5 MB, ~0,8 s; o maior município (São Félix
     do Xingu/PA): 3.000 pontos, 1,2 MB, ~1,8 s; bbox de 1°×1° na região mais
@@ -513,7 +513,7 @@ async def get_lithology_by_area(
     recorte — serve para ordenar (a lista vem da maior para a menor) e
     comparar unidades, não para medir o recorte. Sem geometria.
 
-    Custo (medido pela tool em 2026-09-17): uma ida, sem geometria, 17
+    Custo: uma ida, sem geometria, 17
     campos. Bbox de 1°×1° no Quadrilátero Ferrífero: 311 polígonos em 60
     unidades, 0,15 MB, ~0,5 s; o teto de 25 graus quadrados (5°×5°, centro
     de MG): 4.180 polígonos em 356 unidades, 2,1 MB, ~4 s; um ponto: ~0,4 s.

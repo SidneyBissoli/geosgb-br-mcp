@@ -1,135 +1,229 @@
-# GeoSGB MCP
+# GeoSGB MCP — dados geológicos do Brasil no seu assistente de IA
 
-MCP connector para dados geológicos do Serviço Geológico do Brasil (SGB/CPRM).
+[![CI](https://github.com/SidneyBissoli/geosgb-br-mcp/actions/workflows/ci.yml/badge.svg)](https://github.com/SidneyBissoli/geosgb-br-mcp/actions/workflows/ci.yml)
+![Python](https://img.shields.io/badge/python-3.10%2B-3776AB)
+![MCP](https://img.shields.io/badge/MCP-stdio-1f6feb)
+[![Licença: MIT](https://img.shields.io/badge/licen%C3%A7a-MIT-yellow)](LICENSE)
 
-## Tools Disponíveis
+Servidor [MCP](https://modelcontextprotocol.io) que leva ao Claude, ao ChatGPT ou a qualquer
+cliente MCP os dados do **GeoSGB**, o geoportal do **Serviço Geológico do Brasil (SGB/CPRM)**:
+ocorrências minerais, afloramentos geológicos e as unidades do mapa geológico do Brasil.
 
-- `search_mineral_occurrences` - Busca ocorrências minerais
-- `search_rare_earth_occurrences` - Busca ocorrências de Terras Raras
-- `get_occurrence_details` - Detalhes de uma ocorrência por ID
-- `list_mineral_substances` - Lista substâncias minerais cadastradas
-- `get_geological_outcrops` - Afloramentos geológicos por UF + município ou
-  bbox de até 1 grau quadrado (filtro obrigatório; desde 0.6.0)
-- `get_lithology_by_area` - Unidades litoestratigráficas do mapa geológico
-  1:1.000.000 (2004) que intersectam um bbox de até 25 graus quadrados ou um
-  ponto (lon + lat), agregadas por unidade, sem geometria (desde 0.7.0)
-- `search` e `fetch` - Contrato Deep Research do ChatGPT (desde 0.8.0):
-  `search` acha substâncias e províncias minerais numa referência offline;
-  `fetch` lê `subst:<nome>`, `prov:<nome>` ou uma ocorrência viva (`occ:<ID>`)
+Encontrar esses dados hoje exige conhecer o portal ArcGIS do SGB, os nomes das camadas e a
+sintaxe das consultas. Com este servidor, geólogos, pesquisadores, estudantes e analistas do
+setor mineral perguntam em português ("onde há terras raras em Goiás?") e recebem os
+registros da fonte oficial, com coordenadas, município, status econômico e a referência de
+onde cada dado veio.
 
-Toda tool é somente leitura e declara isso nas anotações (`readOnlyHint`,
-`idempotentHint`, `openWorldHint`), com título e descrição em cada parâmetro.
+> **Projeto independente.** Cliente comunitário dos serviços públicos do geoportal, sem
+> vínculo com o Serviço Geológico do Brasil nem endosso dele. Os dados são do SGB; veja
+> [Proveniência e licença dos dados](#proveniência-e-licença-dos-dados).
 
-## Resources
+## Sumário
 
-Offline — lê-las não vai à fonte (desde 0.8.0):
+- [Perguntas que ele responde](#perguntas-que-ele-responde)
+- [Instalação](#instalação)
+- [Como usar](#como-usar)
+- [Proveniência e licença dos dados](#proveniência-e-licença-dos-dados)
+- [Tecnologias](#tecnologias)
+- [Desenvolvimento e testes](#desenvolvimento-e-testes)
+- [Como contribuir](#como-contribuir)
+- [Licença](#licença)
 
-- `geosgb://guide` - fluxo das tools, o que cada filtro aceita e os limites
-  medidos da fonte (`src/geosgb_mcp/data/guide.md`)
-- `geosgb://reference/substances` - as 185 substâncias e as 9 províncias
-  minerais, com o número de ocorrências de cada uma e a data da extração.
-  Gerada por `python scripts/gerar_referencia.py` (uma ida ao portal) e
-  versionada em `src/geosgb_mcp/data/reference.json`
+## Perguntas que ele responde
+
+Em linguagem natural, dentro do cliente MCP. O assistente escolhe a ferramenta e os filtros:
+
+| Pergunta | O que o servidor faz |
+|---|---|
+| Onde há ocorrências de terras raras em Goiás? | busca de terras raras em GO: Catalão, Ouvidor, Nova Roma… |
+| Quais minerais ocorrem na região de Araxá (MG)? | ocorrências num retângulo em torno de Araxá: nióbio, fósforo, bário… |
+| Quais minas de ouro estão cadastradas em Minas Gerais? | substância "Ouro", UF "MG", status econômico "Mina" |
+| Liste ocorrências de lítio no Brasil | substância "Lítio", o país inteiro |
+| Que unidade geológica está sob Belo Horizonte? | consulta por ponto no mapa geológico 1:1.000.000 |
+| Quais afloramentos o SGB descreveu em Ouro Preto? | afloramentos por UF e município |
+
+Um exemplo de resposta, para a unidade sob o centro de Belo Horizonte (trecho; a resposta
+completa traz também eras, períodos e o bloco de proveniência inteiro):
+
+```json
+{
+  "count": 1,
+  "units": [
+    {
+      "code": "A34bh",
+      "name": "Complexo Belo Horizonte",
+      "hierarchy": "Complexo",
+      "lithotypes": "Biotita gnaisse, Gnaisse, Granodiorito, Migmatito, Ortognaisse",
+      "age_min_ma": 2500.1,
+      "age_max_ma": 3200.0,
+      "eon_min": "Arqueano"
+    }
+  ]
+}
+```
+
+E o rodapé que acompanha toda resposta, para quem lê só o texto:
+
+```text
+---
+Fonte: Serviço Geológico do Brasil (SGB/CPRM) — GeoSGB · https://geoportal.sgb.gov.br/server/rest/services/geologia/litoestratigrafia_1000000/MapServer/0/query?where=1%3D1&f=json&geometry=-43.94%2C-19.92&geometryType=esriGeometryPoint&spatialRel=esriSpatialRelIntersects&inSR=4326 · extraído em 04/12/2026 às 00:55 (UTC)
+Licença: Serviço Geológico do Brasil - CPRM (copyrightText do serviço; a fonte não declara licença de uso).
+```
 
 ## Instalação
 
+### Pré-requisitos
+
+- [uv](https://docs.astral.sh/uv/getting-started/installation/) (recomendado), que baixa o
+  Python e as dependências sozinho; **ou** Python 3.10 ou mais novo, com `pip`.
+- Acesso à internet: as consultas vão ao geoportal do SGB na hora da pergunta.
+- Nenhuma conta, chave ou cadastro.
+
+### Claude Desktop
+
+Abra o arquivo de configuração (*Settings → Developer → Edit Config*) e acrescente:
+
+```json
+{
+  "mcpServers": {
+    "geosgb": {
+      "command": "uvx",
+      "args": ["--from", "git+https://github.com/SidneyBissoli/geosgb-br-mcp", "geosgb-mcp"]
+    }
+  }
+}
+```
+
+Reinicie o Claude Desktop. As ferramentas aparecem sob o nome `geosgb`.
+
+### Claude Code
+
 ```bash
+claude mcp add geosgb -- uvx --from git+https://github.com/SidneyBissoli/geosgb-br-mcp geosgb-mcp
+```
+
+### Outros clientes MCP
+
+Serve qualquer cliente que rode servidores por stdio, com o mesmo comando:
+
+```bash
+uvx --from git+https://github.com/SidneyBissoli/geosgb-br-mcp geosgb-mcp
+```
+
+### A partir do código
+
+```bash
+git clone https://github.com/SidneyBissoli/geosgb-br-mcp
+cd geosgb-br-mcp
 pip install -e .
+geosgb-mcp            # ou: python -m geosgb_mcp.server
 ```
 
-Usa o SDK oficial `mcp` na linha 2.x (`MCPServer`); Python 3.10 ou superior.
+## Como usar
 
-## Uso
+### Ferramentas
+
+| Ferramenta | Para quê | Filtro obrigatório |
+|---|---|---|
+| `search_mineral_occurrences` | Ocorrências minerais por substância, UF, município, status econômico e/ou retângulo | nenhum |
+| `search_rare_earth_occurrences` | Busca pronta de terras raras por UF e/ou retângulo | nenhum |
+| `get_occurrence_details` | O registro completo de uma ocorrência: rochas, província, folha, projeto | o `id` |
+| `list_mineral_substances` | Todas as substâncias, com a grafia exata que a busca exige | — |
+| `get_geological_outcrops` | Afloramentos: rocha descrita em campo, não minério | UF + município, ou retângulo de até 1 grau quadrado |
+| `get_lithology_by_area` | Unidades do mapa geológico 1:1.000.000 num retângulo ou sob um ponto | retângulo de até 25 graus quadrados, ou um ponto |
+| `search` / `fetch` | Contrato Deep Research do ChatGPT: acha substâncias e províncias minerais e lê um documento | — |
+
+Todas são somente leitura. Um pedido sem o filtro obrigatório é recusado antes de ir ao
+portal, com uma mensagem que diz o que faltou.
+
+### Recursos (resources)
+
+Lidos sem ir ao portal:
+
+- `geosgb://guide`: o guia de uso, com o fluxo das ferramentas, o que cada filtro aceita e
+  os limites da fonte.
+- `geosgb://reference/substances`: as substâncias e as províncias minerais cadastradas, com
+  o número de ocorrências de cada uma.
+
+### Como preencher os filtros
+
+- **UF** é a sigla em maiúsculas: `"MG"`, não `"mg"` nem `"Minas"`.
+- **Substância e município seguem a grafia da fonte, com acento.** "Nióbio" encontra
+  centenas de ocorrências; "Niobio" não encontra nenhuma. Na dúvida, o assistente consulta
+  `list_mineral_substances`.
+- **Status econômico** é um de quatro valores: "Mina", "Garimpo", "Indeterminado" ou
+  "Não explotado".
+- **Retângulo (bbox)** em graus WGS84, com os quatro cantos (`bbox_xmin`, `bbox_ymin`,
+  `bbox_xmax`, `bbox_ymax`) ou nenhum.
+- **Terras raras:** por padrão a busca olha a substância. Com `include_related_rocks=True`
+  soma as rochas que costumam hospedá-las e traz muito mais registros, quase todos
+  pegmatitos; use quando o alvo for a rocha, não o elemento.
+
+### O que esperar da fonte
+
+O geoportal do SGB não pagina: cada consulta baixa tudo o que casa com o filtro, e o corte
+em `limit`/`offset` é feito depois. Uma busca filtrada costuma responder em menos de um
+segundo; uma UF inteira de ocorrências leva alguns segundos; a lista completa de substâncias
+leva uns 20 segundos na primeira vez e depois sai de um cache por 24 horas. Com o portal
+"frio", a primeira chamada pode demorar bem mais. É por isso que afloramentos e unidades
+geológicas exigem recorte: são centenas de milhares de pontos e dezenas de milhares de
+polígonos.
+
+Em `get_lithology_by_area` a resposta é calculada pelo servidor: o portal devolve polígonos
+e o servidor os agrupa por unidade. O campo `area_deg2` soma a área dos polígonos inteiros
+que tocam o recorte, em graus quadrados. Serve para ordenar as unidades, não para medir a
+área dentro do recorte.
+
+## Proveniência e licença dos dados
+
+Toda resposta diz de onde veio, em três lugares:
+
+- no bloco `provenance` do resultado: camada consultada, filtro aplicado, URL que reproduz
+  a consulta no portal e instante da extração;
+- no `_meta` da resposta, para clientes que auditam ou exibem a fonte;
+- no rodapé de texto mostrado acima, para clientes que só mostram texto.
+
+O SGB não declara licença de uso para esses serviços: publica apenas o aviso "Serviço
+Geológico do Brasil - CPRM" e informa em [sgb.gov.br/dados-abertos](https://www.sgb.gov.br/dados-abertos)
+não ter Plano de Dados Abertos. Ao usar os dados, cite:
+**Fonte: Serviço Geológico do Brasil (SGB/CPRM) — GeoSGB**.
+
+## Tecnologias
+
+- Python 3.10+, com o [SDK oficial do MCP](https://github.com/modelcontextprotocol/python-sdk)
+- [httpx](https://www.python-httpx.org/) para as consultas ao portal ArcGIS REST do SGB
+- [Pydantic](https://docs.pydantic.dev/) para os esquemas de entrada e saída que o servidor
+  publica ao cliente
+- pytest e jsonschema nos testes; [mcpscore](https://pypi.org/project/mcpscore/) na
+  auditoria de conformidade MCP
+
+## Desenvolvimento e testes
 
 ```bash
-python -m geosgb_mcp.server
+pip install -e ".[dev]"
+pytest                       # suíte offline, com o portal simulado (é a do CI)
+INTEGRATION_TESTS=1 pytest   # inclui as suítes contra o geoportal real
 ```
 
-Toda tool declara `outputSchema` (derivado dos modelos em `models.py`) e
-responde com `structuredContent` validado pelo SDK. Toda resposta carrega um
-bloco `provenance` (contrato de proveniência v1.0 do portfólio, montado em
-`provenance.py`): URL da camada, cláusula WHERE efetiva, instante da extração
-em UTC, atribuição "Serviço Geológico do Brasil (SGB/CPRM) — GeoSGB" e o que a
-fonte declara de licença (nada além do `copyrightText`), mais `attribution`
-com a URL que reproduz a consulta. Argumento com nome
-desconhecido é recusado (`additionalProperties: false`). Ocorrência inexistente
-em `get_occurrence_details` é resposta de erro (`isError`), não um dict com
-`error`.
+A suíte offline sobe o servidor de verdade numa sessão MCP em memória e confere cada
+ferramenta contra o esquema que ela publica. O CI também audita o servidor com o `mcpscore`
+e exige nota máxima. Toda semana um job confere se os serviços do portal continuam com os
+campos e formatos que o servidor espera.
 
-Desde 0.8.0 a proveniência sai pelos três canais do contrato: no
-`structuredContent`, no `_meta` (chaves `com.sidneybissoli.geosgb/provenance` e
-`/attribution`) e num segundo bloco de texto com o rodapé humano ("Fonte: … ·
-extraído em …"), para o cliente que só mostra texto. `search`/`fetch` seguem o
-envelope do contrato Deep Research: um bloco de texto só, com o objeto do
-contrato. O `serverInfo` traz versão, título, `websiteUrl` (o repositório) e o
-ícone (`src/geosgb_mcp/data/icon.png`, gerado por `scripts/gerar_icone.py`).
+Dois scripts regeneram os arquivos de `src/geosgb_mcp/data/`:
+`python scripts/gerar_referencia.py` (a lista de substâncias e províncias, lida do portal)
+e `uv run --no-project --with pillow python scripts/gerar_icone.py` (o ícone).
 
-## Custo da fonte
+## Como contribuir
 
-O geoportal do SGB não pagina: toda query devolve tudo o que casa com a
-WHERE, e `limit`/`offset` cortam no cliente. Por isso (medido em 2026-09-17,
-Sessão 2 do roadmap):
+- **Achou um erro ou um dado estranho?** Abra uma
+  [issue](https://github.com/SidneyBissoli/geosgb-br-mcp/issues) com a pergunta feita, a
+  ferramenta e os filtros usados e o que esperava ver.
+- **Quer propor uma mudança?** Abra uma issue antes de um pull request grande, para
+  combinarmos o desenho. No pull request, rode `pytest` e acrescente testes para o que mudou.
 
-- As buscas pedem só os campos da resposta (`outFields` explícito) e fazem
-  uma requisição só — `UF = 'MG'` (7.562 registros) passou de 8,0 MB / 13 s
-  em duas idas para 2,2 MB / ~4 s em uma. `get_occurrence_details` pede `*`.
-- `list_mineral_substances` precisa baixar a camada inteira (a fonte recusa
-  agregar o campo `SUBSTANCIAS`): a primeira chamada leva ~20 s e as
-  seguintes, por 24 h, saem de um cache em processo (`served_from_cache` no
-  bloco `provenance`, `retrieved_at` da ida original).
-- `search_rare_earth_occurrences` busca só por substância por default (74
-  registros); `include_related_rocks=True` soma as rochas hospedeiras
-  típicas e traz 2.383 registros, 96% deles pegmatitos.
-- O bbox exige os quatro cantos (ou nenhum), `xmin < xmax`, `ymin < ymax`,
-  em graus WGS84; incompleto ou invertido é recusado antes de ir à fonte.
-- `get_geological_outcrops` (Sessão 3, 0.6.0) serve a camada "Afloramentos
-  geológicos": 360.042 pontos em 3.540 municípios, e a fonte só corta sem
-  filtro nenhum (`maxRecordCount` 300.000). Por isso o filtro é obrigatório
-  e recusado na borda quando falta: `uf` + `municipality` juntos (município
-  por igualdade exata, com a grafia da fonte — "Santa Bárbara" acha 1.333
-  pontos, "Santa Barbara" acha zero; `LIKE` pegaria 1.571, com vizinhos) ou
-  bbox de até 1 grau quadrado. Medido pela tool em 2026-09-17: Santa
-  Bárbara/MG em 0,5 MB / ~0,8 s; o maior município (São Félix do Xingu/PA)
-  tem 3.000 pontos, 1,2 MB / ~1,8 s; 1°×1° na região mais densa
-  (Quadrilátero Ferrífero) traz 8.572 pontos em 3,0 MB / ~3,5 s, e 2°×2° já
-  seriam 22.042 / 7,9 MB (recusado). A resposta
-  pede 8 campos + coordenadas; `DESCRICAO` fica fora (quase dobra o
-  tamanho). `DATA_CADASTRO` vem em epoch ms e sai como `registered_at` em
-  `YYYY-MM-DD`.
-- `get_lithology_by_area` (Sessão 3, 0.7.0) serve a camada "Unidades
-  litoestratigráficas - 1:1.000.000 [2004]": 46.712 polígonos, geometria
-  pesada (com ela um bbox de 1°×1° vem em 6,4 MB; sem, em 0,15 MB). Por
-  isso a tool nunca pede geometria e exige recorte na borda: bbox de até 25
-  graus quadrados OU um ponto (`lon` + `lat`), nunca os dois. A resposta é
-  DERIVADA (`provenance.derived: true`, com `derivation_note`): a fonte
-  devolve polígonos e a tool agrega no cliente por sigla da unidade
-  (agregar na fonte não dá — `groupBy` com bbox responde em 140 s e
-  `returnDistinctValues` dá 400), com `polygon_count` e `area_deg2` por
-  unidade, ordenadas da maior para a menor. `area_deg2` é a soma da área dos
-  polígonos INTEIROS que tocam o recorte, em graus quadrados (a fonte é
-  WGS84), não a área dentro do recorte. Medido pela tool em 2026-09-17:
-  1°×1° no Quadrilátero Ferrífero traz 311 polígonos em 60 unidades, 0,15
-  MB / ~0,5 s; o teto de 25 graus quadrados (5°×5° no centro de MG) 4.180
-  polígonos em 356 unidades, 2,1 MB / ~4 s; um ponto (centro de BH: A34bh,
-  Complexo Belo Horizonte) ~0,4 s; ponto no mar é lista vazia, não erro. A
-  primeira chamada do processo pode demorar bem mais (17 s medidos: o
-  portal frio). Pede 17 campos (`LEGENDA` fica fora). `limit`/`offset`
-  cortam UNIDADES.
+## Licença
 
-## Testes
-
-```bash
-pip install -e .[dev]
-pytest                      # offline: modelos + contrato de saída (gate do CI)
-INTEGRATION_TESTS=1 pytest  # inclui as suítes que batem no geoportal vivo do SGB
-```
-
-`tests/test_output_contract.py` é o gate: sobe o servidor por uma sessão em
-memória do SDK, substitui o `httpx.AsyncClient` por um `MockTransport` e, para
-cada tool, valida um caso cheio e um magro contra o `outputSchema` publicado
-em `tools/list` (validador independente, `jsonschema`). Roda em `ci.yml` a
-cada push e PR; a vigília semanal dos endpoints vivos fica em `integration.yml`.
-`tests/test_surface.py` prende a superfície MCP (anotações, descrições,
-identidade, cursor recusado com -32602, `server/discover`, resources,
-`search`/`fetch`, `_meta` e rodapé), e o job `mcpscore` do `ci.yml` audita o
-stdio com piso de 100% (163/163 medido em 2026-12-03).
+Código sob a licença [MIT](LICENSE). Os dados consultados são do Serviço Geológico do Brasil;
+veja [Proveniência e licença dos dados](#proveniência-e-licença-dos-dados).
