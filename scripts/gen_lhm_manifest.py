@@ -3,12 +3,17 @@ update --dir .`). O diretório não relê o repositório nem o PyPI: a ficha só
 manifesto é publicado. As ferramentas vêm do `tools/list` real do servidor; identidade e versão,
 do server.json e do pacote. `tests/test_lhm_manifest.py` reprova o manifesto defasado.
 
+As descrições passam por `inspect.cleandoc`: são docstrings, e o Python 3.13 tira a indentação
+delas no compilador enquanto o 3.10 e o 3.12 não tiram. Sem isto, o manifesto gerado no laptop
+(3.13) reprovava no CI (3.10/3.12).
+
 Uso: python scripts/gen_lhm_manifest.py
 """
 
 from __future__ import annotations
 
 import asyncio
+import inspect
 import json
 from pathlib import Path
 
@@ -22,7 +27,7 @@ SAIDA = RAIZ / "lhm.plugin.json"
 async def manifesto() -> dict:
     sj = json.loads((RAIZ / "server.json").read_text(encoding="utf-8"))
     tools = [
-        {"name": t.name, "title": t.title, "description": t.description, "inputSchema": t.input_schema}
+        {"name": t.name, "title": t.title, "description": inspect.cleandoc(t.description or ""), "inputSchema": t.input_schema}
         for t in await mcp.list_tools()
     ]
     return {
