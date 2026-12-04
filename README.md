@@ -13,6 +13,23 @@ MCP connector para dados geológicos do Serviço Geológico do Brasil (SGB/CPRM)
 - `get_lithology_by_area` - Unidades litoestratigráficas do mapa geológico
   1:1.000.000 (2004) que intersectam um bbox de até 25 graus quadrados ou um
   ponto (lon + lat), agregadas por unidade, sem geometria (desde 0.7.0)
+- `search` e `fetch` - Contrato Deep Research do ChatGPT (desde 0.8.0):
+  `search` acha substâncias e províncias minerais numa referência offline;
+  `fetch` lê `subst:<nome>`, `prov:<nome>` ou uma ocorrência viva (`occ:<ID>`)
+
+Toda tool é somente leitura e declara isso nas anotações (`readOnlyHint`,
+`idempotentHint`, `openWorldHint`), com título e descrição em cada parâmetro.
+
+## Resources
+
+Offline — lê-las não vai à fonte (desde 0.8.0):
+
+- `geosgb://guide` - fluxo das tools, o que cada filtro aceita e os limites
+  medidos da fonte (`src/geosgb_mcp/data/guide.md`)
+- `geosgb://reference/substances` - as 185 substâncias e as 9 províncias
+  minerais, com o número de ocorrências de cada uma e a data da extração.
+  Gerada por `python scripts/gerar_referencia.py` (uma ida ao portal) e
+  versionada em `src/geosgb_mcp/data/reference.json`
 
 ## Instalação
 
@@ -38,6 +55,14 @@ com a URL que reproduz a consulta. Argumento com nome
 desconhecido é recusado (`additionalProperties: false`). Ocorrência inexistente
 em `get_occurrence_details` é resposta de erro (`isError`), não um dict com
 `error`.
+
+Desde 0.8.0 a proveniência sai pelos três canais do contrato: no
+`structuredContent`, no `_meta` (chaves `com.sidneybissoli.geosgb/provenance` e
+`/attribution`) e num segundo bloco de texto com o rodapé humano ("Fonte: … ·
+extraído em …"), para o cliente que só mostra texto. `search`/`fetch` seguem o
+envelope do contrato Deep Research: um bloco de texto só, com o objeto do
+contrato. O `serverInfo` traz versão, título, `websiteUrl` (o repositório) e o
+ícone (`src/geosgb_mcp/data/icon.png`, gerado por `scripts/gerar_icone.py`).
 
 ## Custo da fonte
 
@@ -104,3 +129,7 @@ memória do SDK, substitui o `httpx.AsyncClient` por um `MockTransport` e, para
 cada tool, valida um caso cheio e um magro contra o `outputSchema` publicado
 em `tools/list` (validador independente, `jsonschema`). Roda em `ci.yml` a
 cada push e PR; a vigília semanal dos endpoints vivos fica em `integration.yml`.
+`tests/test_surface.py` prende a superfície MCP (anotações, descrições,
+identidade, cursor recusado com -32602, `server/discover`, resources,
+`search`/`fetch`, `_meta` e rodapé), e o job `mcpscore` do `ci.yml` audita o
+stdio com piso de 100% (163/163 medido em 2026-12-03).

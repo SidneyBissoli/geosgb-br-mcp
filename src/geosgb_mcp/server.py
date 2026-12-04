@@ -15,7 +15,11 @@ from typing import Annotated
 
 from mcp.server.mcpserver import MCPServer
 from mcp.server.mcpserver.exceptions import ToolError
+from mcp_types import CallToolResult, ToolAnnotations
 from pydantic import Field
+
+from . import deep_research, protocol
+from .envelope import deep_research_result, provenance_result
 
 from .constants import (
     DEFAULT_LIMIT,
@@ -25,11 +29,13 @@ from .constants import (
     UF,
 )
 from .models import (
+    FetchDocument,
     LithologySearchResult,
     OccurrenceDetails,
     OccurrenceSearchResult,
     OutcropSearchResult,
     RareEarthSearchResult,
+    SearchOutput,
     SubstanceList,
 )
 
@@ -85,16 +91,60 @@ INSTRUCTIONS = (
     "mais: 17 s medidos, o portal frio). O bbox "
     "exige os quatro cantos (bbox_xmin < bbox_xmax, bbox_ymin < bbox_ymax, em graus "
     "WGS84) ou nenhum; incompleto ou invertido é recusado antes de ir à fonte. "
+    "search e fetch servem o contrato Deep Research do ChatGPT: search acha "
+    "substâncias e províncias minerais numa referência offline (sem ir à fonte) e "
+    "fetch lê um documento pelo id (subst:<nome>, prov:<nome>) ou UMA ocorrência ao "
+    "vivo (occ:<ID>, o id das tools de ocorrência); para dados, prefira as demais "
+    "tools. Resources offline: geosgb://guide (este fluxo, os filtros e os limites "
+    "medidos da fonte) e geosgb://reference/substances (as 185 substâncias com o "
+    "número de ocorrências de cada uma). "
     "Toda resposta traz um bloco provenance (URL da camada, WHERE efetiva, "
-    "instante da extração em UTC); ao citar, use \"Fonte: Serviço Geológico do "
-    "Brasil (SGB/CPRM) — GeoSGB\". "
+    "instante da extração em UTC), repetido em _meta e num rodapé de texto; ao "
+    "citar, use \"Fonte: Serviço Geológico do Brasil (SGB/CPRM) — GeoSGB\". "
     "Não use este servidor para geoquímica (a camada de sedimento de corrente não "
     "publica resultados analíticos), nem para dados fora do Brasil."
 )
 
 # SDK 2.x (migrado em 2026-09-17): `FastMCP` virou `MCPServer`. O decorador
 # `@mcp.tool()` e a conversão do retorno não mudaram.
-mcp = MCPServer("geosgb", instructions=INSTRUCTIONS)
+mcp = MCPServer("geosgb", instructions=INSTRUCTIONS, **protocol.identity())
+# Recusa de cursor, `server/discover` com as revisões legadas e `listChanged`
+# (protocol.py; achados do mcpscore de 2026-12-03).
+protocol.install(mcp)
+
+# Toda tool é leitura pura: nada muda em lado nenhum, repetir dá o mesmo
+# resultado (a menos que a fonte mude). `openWorldHint` diz se a tool vai a um
+# sistema externo (o portal) — `search` lê só a referência do pacote.
+LEITURA_DA_FONTE = ToolAnnotations(
+    read_only_hint=True, destructive_hint=False, idempotent_hint=True, open_world_hint=True
+)
+LEITURA_OFFLINE = ToolAnnotations(
+    read_only_hint=True, destructive_hint=False, idempotent_hint=True, open_world_hint=False
+)
+
+# Descrições de parâmetro publicadas no `inputSchema` (desde 0.8.0; antes
+# viviam só no bloco Args da docstring, que o SDK não leva ao esquema).
+_BBOX = "Os quatro cantos vêm juntos ou nenhum; incompleto, invertido ou fora do globo é recusado."
+BboxXmin = Annotated[float | None, Field(description=f"Longitude mínima (oeste) do retângulo, graus WGS84. {_BBOX}")]
+BboxYmin = Annotated[float | None, Field(description=f"Latitude mínima (sul) do retângulo, graus WGS84. {_BBOX}")]
+BboxXmax = Annotated[float | None, Field(description=f"Longitude máxima (leste) do retângulo, graus WGS84. {_BBOX}")]
+BboxYmax = Annotated[float | None, Field(description=f"Latitude máxima (norte) do retângulo, graus WGS84. {_BBOX}")]
+UfParam = Annotated[
+    UF | None,
+    Field(description='Sigla da unidade da federação, em maiúsculas (ex.: "MG", "GO", "BA", "PA")'),
+]
+Limit = Annotated[
+    int,
+    Field(
+        ge=1,
+        le=MAX_LIMIT,
+        description=f"Máximo de itens na resposta (1 a {MAX_LIMIT}). A fonte não pagina: "
+        "o corte é feito no cliente, depois de baixar tudo o que casa",
+    ),
+]
+Offset = Annotated[
+    int, Field(ge=0, description="Quantos itens pular antes do primeiro devolvido (paginação no cliente)")
+]
 
 # Contrato de saída: cada tool anota o retorno com um modelo de models.py.
 # Com isso o servidor publica `outputSchema` em tools/list, preenche
@@ -192,51 +242,48 @@ def _point(lon: float | None, lat: float | None) -> tuple[float, float] | None:
     return (lon, lat)
 
 
-@mcp.tool()
+@mcp.tool(title="Buscar ocorrências minerais", annotations=LEITURA_DA_FONTE)
 async def search_mineral_occurrences(
-    substance: str | None = None,
+    substance: Annotated[
+        str | None,
+        Field(
+            description='Substância mineral, com a grafia da fonte (ex.: "Ouro", "Lítio", '
+            '"Nióbio", "Terras raras"). Casa por LIKE sensível a caixa e acento: sem o '
+            "acento, zero achados. list_mineral_substances devolve as grafias"
+        ),
+    ] = None,
     # Sigla maiúscula, uma das 27 (constants.UF): o inputSchema publica o
     # enum e o SDK recusa "Minas" ou "mg" com a lista na mensagem. Até
     # 2026-09-17 era `str` e o valor errado virava zero achado em silêncio.
-    uf: UF | None = None,
-    municipality: str | None = None,
-    economic_status: str | None = None,
-    bbox_xmin: float | None = None,
-    bbox_ymin: float | None = None,
-    bbox_xmax: float | None = None,
-    bbox_ymax: float | None = None,
+    uf: UfParam = None,
+    municipality: Annotated[
+        str | None,
+        Field(description="Município, com a grafia da fonte (LIKE sensível a caixa e acento)"),
+    ] = None,
+    economic_status: Annotated[
+        str | None,
+        Field(
+            description='Status econômico, exatamente como a fonte grava: "Mina", "Garimpo", '
+            '"Indeterminado" ou "Não explotado" (não existe "Ocorrência")'
+        ),
+    ] = None,
+    bbox_xmin: BboxXmin = None,
+    bbox_ymin: BboxYmin = None,
+    bbox_xmax: BboxXmax = None,
+    bbox_ymax: BboxYmax = None,
     # Limites impostos no esquema (minimum/maximum) e na validação: até
     # 2026-09-17 a docstring prometia "máximo: 1000" e nada impunha —
     # limit=5000 passava e a API, que não pagina, devolvia tudo.
-    limit: Annotated[int, Field(ge=1, le=MAX_LIMIT)] = DEFAULT_LIMIT,
-    offset: Annotated[int, Field(ge=0)] = 0,
-) -> OccurrenceSearchResult:
+    limit: Limit = DEFAULT_LIMIT,
+    offset: Offset = 0,
+) -> Annotated[CallToolResult, OccurrenceSearchResult]:
     """
     Busca ocorrências minerais no banco de dados do Serviço Geológico do Brasil.
 
     Permite filtrar por substância mineral, estado (UF), município, status econômico
-    e/ou área geográfica (bounding box).
-
-    Args:
-        substance: Nome da substância mineral (ex: "Ouro", "Terras raras", "Litio", "Niobio")
-        uf: Sigla da unidade da federação, em maiúsculas (ex: "MG", "GO", "BA", "AM")
-        municipality: Nome do município
-        economic_status: Status econômico, exatamente como a fonte grava: "Mina",
-            "Garimpo", "Indeterminado" ou "Não explotado" (medido em 2026-09-17;
-            não existe "Ocorrência")
-        bbox_xmin: Longitude mínima do bounding box (WGS84). Os quatro cantos
-            vêm juntos ou nenhum; incompleto ou invertido é recusado.
-        bbox_ymin: Latitude mínima do bounding box (WGS84)
-        bbox_xmax: Longitude máxima do bounding box (WGS84)
-        bbox_ymax: Latitude máxima do bounding box (WGS84)
-        limit: Número máximo de resultados (default: 100, máximo: 1000)
-        offset: Offset para paginação
-
-    Returns:
-        Dicionário contendo:
-        - count: número de resultados retornados
-        - total_count: total de registros que atendem aos critérios
-        - features: lista de ocorrências minerais com detalhes
+    e/ou área geográfica (bounding box). Devolve a página pedida (count), o total
+    que casa na fonte (total_count) e as ocorrências (features), cada uma com um
+    id que get_occurrence_details detalha.
 
     Custo: a fonte não pagina — a busca baixa tudo que casa (só os campos da
     resposta, mais coordenadas) e corta no cliente; uma UF inteira leva ~4 s.
@@ -245,29 +292,38 @@ async def search_mineral_occurrences(
 
     bbox = _bbox(bbox_xmin, bbox_ymin, bbox_xmax, bbox_ymax)
 
-    return await _search(
-        substance=substance,
-        uf=uf,
-        municipality=municipality,
-        economic_status=economic_status,
-        bbox=bbox,
-        limit=limit,
-        offset=offset,
+    return provenance_result(
+        await _search(
+            substance=substance,
+            uf=uf,
+            municipality=municipality,
+            economic_status=economic_status,
+            bbox=bbox,
+            limit=limit,
+            offset=offset,
+        )
     )
 
 
-@mcp.tool()
+@mcp.tool(title="Buscar ocorrências de terras raras", annotations=LEITURA_DA_FONTE)
 async def search_rare_earth_occurrences(
-    uf: UF | None = None,
-    bbox_xmin: float | None = None,
-    bbox_ymin: float | None = None,
-    bbox_xmax: float | None = None,
-    bbox_ymax: float | None = None,
+    uf: UfParam = None,
+    bbox_xmin: BboxXmin = None,
+    bbox_ymin: BboxYmin = None,
+    bbox_xmax: BboxXmax = None,
+    bbox_ymax: BboxYmax = None,
     # Default False desde 2026-09-17 (Sessão 2): com True, 96% do resultado
     # são pegmatitos (2.291 de 2.383), não ETR. Era True até então.
-    include_related_rocks: bool = False,
-    limit: Annotated[int, Field(ge=1, le=MAX_LIMIT)] = DEFAULT_LIMIT,
-) -> RareEarthSearchResult:
+    include_related_rocks: Annotated[
+        bool,
+        Field(
+            description="Se true, soma as ocorrências cuja rocha hospedeira é típica de ETR "
+            "(carbonatito, nefelina sienito, pegmatito...) — 2.383 registros, 96% pegmatitos. "
+            "Default false: só por substância (74 registros)"
+        ),
+    ] = False,
+    limit: Limit = DEFAULT_LIMIT,
+) -> Annotated[CallToolResult, RareEarthSearchResult]:
     """
     Busca ocorrências de Elementos Terras Raras (ETRs) no Brasil.
 
@@ -283,53 +339,39 @@ async def search_rare_earth_occurrences(
       registros, 2,7 MB, ~5,5 s — e 2.291 deles (96%) são pegmatitos, que
       hospedam de tudo; use quando o alvo for a rocha, não o elemento.
 
-    Args:
-        uf: Sigla da unidade da federação, em maiúsculas (ex: "MG", "GO", "BA")
-        bbox_xmin: Longitude mínima (os quatro cantos vêm juntos ou nenhum;
-            incompleto ou invertido é recusado)
-        bbox_ymin: Latitude mínima
-        bbox_xmax: Longitude máxima
-        bbox_ymax: Latitude máxima
-        include_related_rocks: Se True, inclui ocorrências em rochas
-            hospedeiras típicas de ETRs (ver os dois modos acima)
-        limit: Número máximo de resultados
-
-    Returns:
-        Dicionário com ocorrências de ETRs e termos de busca utilizados
+    A resposta diz os termos que entraram na consulta (search_terms_used).
     """
     from .tools.occurrences import search_rare_earth_occurrences as _search
 
     bbox = _bbox(bbox_xmin, bbox_ymin, bbox_xmax, bbox_ymax)
 
-    return await _search(
-        uf=uf,
-        bbox=bbox,
-        include_related_rocks=include_related_rocks,
-        limit=limit,
+    return provenance_result(
+        await _search(
+            uf=uf,
+            bbox=bbox,
+            include_related_rocks=include_related_rocks,
+            limit=limit,
+        )
     )
 
 
-@mcp.tool()
-async def get_occurrence_details(occurrence_id: int) -> OccurrenceDetails:
+@mcp.tool(title="Detalhar ocorrência mineral", annotations=LEITURA_DA_FONTE)
+async def get_occurrence_details(
+    occurrence_id: Annotated[
+        int,
+        Field(description="ID da ocorrência mineral (o campo id das buscas de ocorrência)"),
+    ],
+) -> Annotated[CallToolResult, OccurrenceDetails]:
     """
-    Obtém detalhes completos de uma ocorrência mineral específica pelo ID.
-
-    Args:
-        occurrence_id: ID da ocorrência mineral
-
-    Returns:
-        Detalhes completos da ocorrência incluindo:
-        - Substâncias minerais
-        - Status econômico
-        - Rochas hospedeiras e encaixantes
-        - Província mineral e classe utilitária
-        - Localização (UF, município, coordenadas)
-        - Projeto de mapeamento
+    Obtém detalhes completos de uma ocorrência mineral específica pelo ID:
+    substâncias, status econômico, rochas hospedeiras e encaixantes, província
+    mineral e classe utilitária, localização (UF, município, coordenadas),
+    folha cartográfica e projeto de mapeamento. ID inexistente é erro.
     """
     from .tools.occurrences import get_occurrence_details as _get_details
 
     try:
-        return await _get_details(occurrence_id)
+        return provenance_result(await _get_details(occurrence_id))
     except LookupError as exc:
         # No SDK 2.x só `ToolError` leva a mensagem ao cliente; qualquer outra
         # exceção vira "Error executing tool …" genérico e o texto fica no log
@@ -337,38 +379,44 @@ async def get_occurrence_details(occurrence_id: int) -> OccurrenceDetails:
         raise ToolError(str(exc)) from exc
 
 
-@mcp.tool()
-async def list_mineral_substances() -> SubstanceList:
+@mcp.tool(title="Listar substâncias minerais", annotations=LEITURA_DA_FONTE)
+async def list_mineral_substances() -> Annotated[CallToolResult, SubstanceList]:
     """
-    Lista todas as substâncias minerais cadastradas no banco de dados do SGB.
+    Lista todas as substâncias minerais cadastradas no banco de dados do SGB,
+    em ordem alfabética.
 
     Útil para descobrir quais minerais estão disponíveis para consulta — e a
-    grafia exata que `substance` em search_mineral_occurrences exige.
+    grafia exata que `substance` em search_mineral_occurrences exige. A
+    resource geosgb://reference/substances traz a mesma lista, com o número de
+    ocorrências de cada substância, sem ir à fonte.
 
     Custo: a fonte não agrega este campo, então a primeira chamada do processo
     baixa a camada inteira (~20 s em 2026-09-17); as seguintes, por 24 h, saem
     de um cache em processo (< 50 ms). `provenance.served_from_cache` diz qual
     foi e `provenance.retrieved_at` é sempre o instante da ida real à fonte.
-
-    Returns:
-        Lista de substâncias minerais únicas ordenadas alfabeticamente
     """
     from .tools.occurrences import list_mineral_substances as _list_substances
 
-    return await _list_substances()
+    return provenance_result(await _list_substances())
 
 
-@mcp.tool()
+@mcp.tool(title="Listar afloramentos geológicos", annotations=LEITURA_DA_FONTE)
 async def get_geological_outcrops(
-    uf: UF | None = None,
-    municipality: str | None = None,
-    bbox_xmin: float | None = None,
-    bbox_ymin: float | None = None,
-    bbox_xmax: float | None = None,
-    bbox_ymax: float | None = None,
-    limit: Annotated[int, Field(ge=1, le=MAX_LIMIT)] = DEFAULT_LIMIT,
-    offset: Annotated[int, Field(ge=0)] = 0,
-) -> OutcropSearchResult:
+    uf: UfParam = None,
+    municipality: Annotated[
+        str | None,
+        Field(
+            description="Município exatamente como a fonte grava (igualdade, sensível a caixa e "
+            'acento: "Santa Bárbara" acha 1.333 pontos, "Santa Barbara" zero). Vem junto com uf'
+        ),
+    ] = None,
+    bbox_xmin: BboxXmin = None,
+    bbox_ymin: BboxYmin = None,
+    bbox_xmax: BboxXmax = None,
+    bbox_ymax: BboxYmax = None,
+    limit: Limit = DEFAULT_LIMIT,
+    offset: Offset = 0,
+) -> Annotated[CallToolResult, OutcropSearchResult]:
     """
     Lista afloramentos geológicos (pontos de observação de rocha em campo) do
     banco de dados do Serviço Geológico do Brasil — camada "Afloramentos
@@ -382,25 +430,8 @@ async def get_geological_outcrops(
     Sem filtro, só uf, só municipality ou bbox acima do teto: recusado antes
     de ir à fonte. uf e municipality podem combinar com o bbox.
 
-    Args:
-        uf: Sigla da unidade da federação, em maiúsculas (ex: "MG", "PA")
-        municipality: Nome do município exatamente como a fonte grava
-            (sensível a caixa e acento)
-        bbox_xmin: Longitude mínima do bounding box (WGS84). Os quatro cantos
-            vêm juntos ou nenhum; incompleto, invertido ou maior que 1 grau
-            quadrado é recusado.
-        bbox_ymin: Latitude mínima do bounding box (WGS84)
-        bbox_xmax: Longitude máxima do bounding box (WGS84)
-        bbox_ymax: Latitude máxima do bounding box (WGS84)
-        limit: Número máximo de resultados (default: 100, máximo: 1000)
-        offset: Offset para paginação
-
-    Returns:
-        Dicionário contendo:
-        - count: número de resultados retornados
-        - total_count: total de afloramentos que atendem ao filtro
-        - features: lista de afloramentos (id, toponímia, tipo, rochas, UF,
-          município, projeto, data de cadastro em YYYY-MM-DD, coordenadas)
+    Cada afloramento traz id, toponímia, tipo, rochas, UF, município, projeto,
+    data de cadastro (YYYY-MM-DD) e coordenadas.
 
     Custo (medido pela tool em 2026-09-17): a fonte não pagina — a busca
     baixa tudo que casa (8 campos + coordenadas) e corta no cliente. Santa
@@ -422,26 +453,39 @@ async def get_geological_outcrops(
     else:
         _bbox_area_max(bbox, OUTCROP_BBOX_MAX_DEG2)
 
-    return await _search(
-        uf=uf,
-        municipality=municipality,
-        bbox=bbox,
-        limit=limit,
-        offset=offset,
+    return provenance_result(
+        await _search(
+            uf=uf,
+            municipality=municipality,
+            bbox=bbox,
+            limit=limit,
+            offset=offset,
+        )
     )
 
 
-@mcp.tool()
+@mcp.tool(title="Unidades geológicas por área ou ponto", annotations=LEITURA_DA_FONTE)
 async def get_lithology_by_area(
-    bbox_xmin: float | None = None,
-    bbox_ymin: float | None = None,
-    bbox_xmax: float | None = None,
-    bbox_ymax: float | None = None,
-    lon: float | None = None,
-    lat: float | None = None,
-    limit: Annotated[int, Field(ge=1, le=MAX_LIMIT)] = DEFAULT_LIMIT,
-    offset: Annotated[int, Field(ge=0)] = 0,
-) -> LithologySearchResult:
+    bbox_xmin: BboxXmin = None,
+    bbox_ymin: BboxYmin = None,
+    bbox_xmax: BboxXmax = None,
+    bbox_ymax: BboxYmax = None,
+    lon: Annotated[
+        float | None,
+        Field(description="Longitude do ponto, graus WGS84; vem junto com lat, e nunca com um bbox"),
+    ] = None,
+    lat: Annotated[
+        float | None,
+        Field(description="Latitude do ponto, graus WGS84; vem junto com lon, e nunca com um bbox"),
+    ] = None,
+    limit: Annotated[
+        int,
+        Field(ge=1, le=MAX_LIMIT, description=f"Máximo de UNIDADES na resposta (1 a {MAX_LIMIT})"),
+    ] = DEFAULT_LIMIT,
+    offset: Annotated[
+        int, Field(ge=0, description="Quantas UNIDADES pular antes da primeira devolvida")
+    ] = 0,
+) -> Annotated[CallToolResult, LithologySearchResult]:
     """
     Lista as unidades litoestratigráficas que intersectam um recorte — "que
     unidades geológicas há nesta área" ou "que unidade está sob este ponto" —
@@ -468,25 +512,6 @@ async def get_lithology_by_area(
     recorte, em graus quadrados (a fonte é WGS84), NÃO a área dentro do
     recorte — serve para ordenar (a lista vem da maior para a menor) e
     comparar unidades, não para medir o recorte. Sem geometria.
-
-    Args:
-        bbox_xmin: Longitude mínima do bounding box (WGS84). Os quatro cantos
-            vêm juntos ou nenhum; incompleto, invertido ou maior que 25 graus
-            quadrados é recusado.
-        bbox_ymin: Latitude mínima do bounding box (WGS84)
-        bbox_xmax: Longitude máxima do bounding box (WGS84)
-        bbox_ymax: Latitude máxima do bounding box (WGS84)
-        lon: Longitude do ponto (WGS84); vem junto com lat, ou nenhum
-        lat: Latitude do ponto (WGS84); vem junto com lon, ou nenhum
-        limit: Número máximo de unidades (default: 100, máximo: 1000)
-        offset: Offset em unidades, para paginação
-
-    Returns:
-        Dicionário contendo:
-        - count: número de unidades retornadas
-        - total_count: total de unidades que intersectam o recorte
-        - polygon_count: total de polígonos lidos da fonte (antes de agregar)
-        - units: lista de unidades, da maior area_deg2 para a menor
 
     Custo (medido pela tool em 2026-09-17): uma ida, sem geometria, 17
     campos. Bbox de 1°×1° no Quadrilátero Ferrífero: 311 polígonos em 60
@@ -517,7 +542,104 @@ async def get_lithology_by_area(
             bbox, LITHOLOGY_BBOX_MAX_DEG2, alternativa="reduza o retângulo ou consulte por ponto (lon + lat)"
         )
 
-    return await _search(bbox=bbox, point=point, limit=limit, offset=offset)
+    return provenance_result(await _search(bbox=bbox, point=point, limit=limit, offset=offset))
+
+
+# --- Contrato Deep Research (desde 0.8.0; deep_research.py) ---------------
+# Descrições em inglês, como as da fábrica do @sbissoli/mcp-search nos irmãos.
+
+
+@mcp.tool(title="Search the GeoSGB catalog", annotations=LEITURA_OFFLINE)
+async def search(
+    query: Annotated[
+        str,
+        Field(
+            description="Termos de busca em linguagem natural ou palavras-chave (acentos e "
+            "caixa são ignorados)"
+        ),
+    ],
+) -> Annotated[CallToolResult, SearchOutput]:
+    """
+    Searches the GeoSGB catalog — the 185 mineral substances and 9 mineral provinces of the Brazilian Geological Survey's "Ocorrências minerais" layer — and returns up to 10 matching documents as { id, title, url }, ordered by relevance (an empty list means nothing matched).
+
+    This tool exists for the OpenAI Deep Research contract: ChatGPT deep research, company knowledge and research workflows over the Responses API require exactly the tools `search` and `fetch`. Pass one of the returned ids to `fetch` to read the document.
+    For direct questions and for data (occurrences, outcrops, geological units) prefer search_mineral_occurrences, get_geological_outcrops and get_lithology_by_area, which return the actual data with provenance — this is a catalog index, not a data query.
+
+    Query: natural language or keywords in Portuguese — substance and province names are the source's own Portuguese names ("Ouro", not "gold"); accents and case are ignored.
+
+    Behavior: read-only and idempotent — the catalog is an offline reference bundled with the server (no call to the source).
+    """
+    resultados = deep_research.search(query)
+    prov = deep_research.reference_provenance()
+    return deep_research_result(
+        {"results": resultados}, {"provenance": prov, "attribution": [prov["source_url"]]}
+    )
+
+
+@mcp.tool(title="Fetch a GeoSGB document", annotations=LEITURA_DA_FONTE)
+async def fetch(
+    id: Annotated[
+        str,
+        Field(
+            description="Identificador de um documento devolvido por `search` (subst:<nome>, "
+            "prov:<nome>) ou de uma ocorrência (occ:<ID>)"
+        ),
+    ],
+) -> Annotated[CallToolResult, FetchDocument]:
+    """
+    Returns the full document for an id obtained from `search`, as { id, title, text, url, metadata }: `text` is the readable content (Markdown) and `url` the canonical public page to cite.
+
+    Companion of `search` in the OpenAI Deep Research contract, over the GeoSGB catalog. Valid ids: those returned by `search` (subst:<name>, prov:<name>, read offline) and occ:<ID> for one mineral occurrence, read live from the source (the id field of the occurrence tools); an unknown id returns an error.
+    Search_mineral_occurrences, get_geological_outcrops and get_lithology_by_area remain the tools for data queries.
+
+    Behavior: read-only and idempotent — a live GET against the public source when the document needs it.
+    """
+    offline = deep_research.offline_document(id)
+    if offline is not None:
+        documento, dado = offline
+        return deep_research_result(documento, dado)
+
+    m = deep_research.OCC_ID.match(id)
+    if m is None:
+        raise ToolError(
+            f"Documento não encontrado: {id!r}. Use um id devolvido por search "
+            "(subst:<nome>, prov:<nome>) ou occ:<ID> de uma ocorrência"
+        )
+    from .tools.occurrences import get_occurrence_details as _get_details
+
+    try:
+        detalhes = await _get_details(int(m.group(1)))
+    except LookupError as exc:
+        raise ToolError(f"Documento não encontrado: {id!r} ({exc})") from exc
+    return deep_research_result(deep_research.occurrence_document(detalhes), detalhes)
+
+
+# --- Resources offline (desde 0.8.0) ---------------------------------------
+
+
+@mcp.resource(
+    "geosgb://guide",
+    name="guide",
+    title="Guia do geosgb-br-mcp",
+    description="Fluxo das tools, o que cada filtro aceita e os limites medidos da fonte",
+    mime_type="text/markdown",
+)
+def guide() -> str:
+    return deep_research.guide_text()
+
+
+@mcp.resource(
+    "geosgb://reference/substances",
+    name="substances",
+    title="Substâncias e províncias minerais do GeoSGB",
+    description="As 185 substâncias e as 9 províncias minerais da camada Ocorrências "
+    "minerais, cada uma com o número de ocorrências, e a data da extração",
+    mime_type="application/json",
+)
+def substances_reference() -> str:
+    import json
+
+    return json.dumps(deep_research.reference(), ensure_ascii=False, indent=1)
 
 
 def _forbid_unknown_arguments(server: MCPServer) -> None:

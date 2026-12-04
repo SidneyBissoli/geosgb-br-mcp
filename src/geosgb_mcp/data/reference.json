@@ -1,0 +1,790 @@
+{
+ "generated_at": "2026-12-04T00:03:28Z",
+ "generator": "scripts/gerar_referencia.py",
+ "source": {
+  "layer": "Ocorrências minerais",
+  "endpoint": "https://geoportal.sgb.gov.br/server/rest/services/geologia/ocorrencias/MapServer/0",
+  "where": "1=1",
+  "records_read": 36484
+ },
+ "substances": [
+  {
+   "name": "Agalmatolito",
+   "occurrences": 38
+  },
+  {
+   "name": "Albita",
+   "occurrences": 76
+  },
+  {
+   "name": "Alexandrita",
+   "occurrences": 35
+  },
+  {
+   "name": "Allanita",
+   "occurrences": 1
+  },
+  {
+   "name": "Alumínio",
+   "occurrences": 244
+  },
+  {
+   "name": "Amazonita",
+   "occurrences": 32
+  },
+  {
+   "name": "Amerício",
+   "occurrences": 1
+  },
+  {
+   "name": "Ametista",
+   "occurrences": 456
+  },
+  {
+   "name": "Amianto",
+   "occurrences": 160
+  },
+  {
+   "name": "Andaluzita",
+   "occurrences": 24
+  },
+  {
+   "name": "Antimônio",
+   "occurrences": 8
+  },
+  {
+   "name": "Apatita",
+   "occurrences": 3
+  },
+  {
+   "name": "Ardósia",
+   "occurrences": 87
+  },
+  {
+   "name": "Areia",
+   "occurrences": 1348
+  },
+  {
+   "name": "Arenito",
+   "occurrences": 415
+  },
+  {
+   "name": "Arenito asfáltico",
+   "occurrences": 13
+  },
+  {
+   "name": "Argila",
+   "occurrences": 1955
+  },
+  {
+   "name": "Argilito",
+   "occurrences": 67
+  },
+  {
+   "name": "Arsênio",
+   "occurrences": 22
+  },
+  {
+   "name": "Asbesto",
+   "occurrences": 110
+  },
+  {
+   "name": "Axinita",
+   "occurrences": 1
+  },
+  {
+   "name": "Barita",
+   "occurrences": 1
+  },
+  {
+   "name": "Basalto",
+   "occurrences": 158
+  },
+  {
+   "name": "Bentonita",
+   "occurrences": 63
+  },
+  {
+   "name": "Berílio",
+   "occurrences": 1482
+  },
+  {
+   "name": "Bismuto",
+   "occurrences": 16
+  },
+  {
+   "name": "Brasilianita",
+   "occurrences": 7
+  },
+  {
+   "name": "Brita",
+   "occurrences": 435
+  },
+  {
+   "name": "Bário",
+   "occurrences": 484
+  },
+  {
+   "name": "Calcedônia",
+   "occurrences": 69
+  },
+  {
+   "name": "Calcedônia gemológica",
+   "occurrences": 58
+  },
+  {
+   "name": "Calcita",
+   "occurrences": 24
+  },
+  {
+   "name": "Calcário",
+   "occurrences": 2553
+  },
+  {
+   "name": "Calcário calcítico",
+   "occurrences": 116
+  },
+  {
+   "name": "Calcário dolomítico",
+   "occurrences": 211
+  },
+  {
+   "name": "Carbono",
+   "occurrences": 2
+  },
+  {
+   "name": "Carvão mineral",
+   "occurrences": 69
+  },
+  {
+   "name": "Cascalho",
+   "occurrences": 600
+  },
+  {
+   "name": "Caulim",
+   "occurrences": 531
+  },
+  {
+   "name": "Celadonita",
+   "occurrences": 22
+  },
+  {
+   "name": "Celestita",
+   "occurrences": 3
+  },
+  {
+   "name": "Charnockito",
+   "occurrences": 19
+  },
+  {
+   "name": "Chumbo",
+   "occurrences": 302
+  },
+  {
+   "name": "Cianita",
+   "occurrences": 136
+  },
+  {
+   "name": "Citrino",
+   "occurrences": 8
+  },
+  {
+   "name": "Cobalto",
+   "occurrences": 14
+  },
+  {
+   "name": "Cobre",
+   "occurrences": 1009
+  },
+  {
+   "name": "Concha",
+   "occurrences": 21
+  },
+  {
+   "name": "Cordierita",
+   "occurrences": 6
+  },
+  {
+   "name": "Crisoberilo",
+   "occurrences": 62
+  },
+  {
+   "name": "Crisoprásio",
+   "occurrences": 3
+  },
+  {
+   "name": "Cromo",
+   "occurrences": 251
+  },
+  {
+   "name": "Cádmio",
+   "occurrences": 9
+  },
+  {
+   "name": "Cálcio",
+   "occurrences": 160
+  },
+  {
+   "name": "Cério",
+   "occurrences": 25
+  },
+  {
+   "name": "Césio",
+   "occurrences": 2
+  },
+  {
+   "name": "Córindon",
+   "occurrences": 21
+  },
+  {
+   "name": "Diabásio",
+   "occurrences": 42
+  },
+  {
+   "name": "Diamante",
+   "occurrences": 861
+  },
+  {
+   "name": "Diatomita",
+   "occurrences": 299
+  },
+  {
+   "name": "Diopsídio",
+   "occurrences": 3
+  },
+  {
+   "name": "Dolomita",
+   "occurrences": 1
+  },
+  {
+   "name": "Dolomito",
+   "occurrences": 244
+  },
+  {
+   "name": "Enxofre",
+   "occurrences": 34
+  },
+  {
+   "name": "Epsomita",
+   "occurrences": 9
+  },
+  {
+   "name": "Esmeralda",
+   "occurrences": 83
+  },
+  {
+   "name": "Espodumênio",
+   "occurrences": 17
+  },
+  {
+   "name": "Estanho",
+   "occurrences": 888
+  },
+  {
+   "name": "Estaurolita",
+   "occurrences": 8
+  },
+  {
+   "name": "Esteatito (Pedra-sabão)",
+   "occurrences": 7
+  },
+  {
+   "name": "Feldspato",
+   "occurrences": 952
+  },
+  {
+   "name": "Ferro",
+   "occurrences": 1702
+  },
+  {
+   "name": "Filito",
+   "occurrences": 23
+  },
+  {
+   "name": "Flogopita",
+   "occurrences": 1
+  },
+  {
+   "name": "Flúor",
+   "occurrences": 275
+  },
+  {
+   "name": "Folhelho",
+   "occurrences": 39
+  },
+  {
+   "name": "Folhelho carbonoso",
+   "occurrences": 35
+  },
+  {
+   "name": "Folhelho pirobetuminoso",
+   "occurrences": 16
+  },
+  {
+   "name": "Fonolito",
+   "occurrences": 1
+  },
+  {
+   "name": "Fosfato",
+   "occurrences": 1
+  },
+  {
+   "name": "Fósforo",
+   "occurrences": 590
+  },
+  {
+   "name": "Gema",
+   "occurrences": 8
+  },
+  {
+   "name": "Gipsita",
+   "occurrences": 180
+  },
+  {
+   "name": "Gnaisse",
+   "occurrences": 263
+  },
+  {
+   "name": "Grafita",
+   "occurrences": 402
+  },
+  {
+   "name": "Granada",
+   "occurrences": 69
+  },
+  {
+   "name": "Granito",
+   "occurrences": 1445
+  },
+  {
+   "name": "Granulito",
+   "occurrences": 15
+  },
+  {
+   "name": "Gás natural",
+   "occurrences": 122
+  },
+  {
+   "name": "Halotriquita",
+   "occurrences": 1
+  },
+  {
+   "name": "Heliodoro",
+   "occurrences": 1
+  },
+  {
+   "name": "Hematita",
+   "occurrences": 1
+  },
+  {
+   "name": "Ilmenita",
+   "occurrences": 29
+  },
+  {
+   "name": "Jaspe",
+   "occurrences": 24
+  },
+  {
+   "name": "Kinzigito",
+   "occurrences": 2
+  },
+  {
+   "name": "Lantânio",
+   "occurrences": 24
+  },
+  {
+   "name": "Laterita",
+   "occurrences": 207
+  },
+  {
+   "name": "Lazulita",
+   "occurrences": 10
+  },
+  {
+   "name": "Leucofilito",
+   "occurrences": 1
+  },
+  {
+   "name": "Linhito",
+   "occurrences": 7
+  },
+  {
+   "name": "Lítio",
+   "occurrences": 75
+  },
+  {
+   "name": "Madeira fossilizada",
+   "occurrences": 9
+  },
+  {
+   "name": "Magnesita",
+   "occurrences": 53
+  },
+  {
+   "name": "Magnésio",
+   "occurrences": 9
+  },
+  {
+   "name": "Manganês",
+   "occurrences": 1281
+  },
+  {
+   "name": "Marauito",
+   "occurrences": 6
+  },
+  {
+   "name": "Mercúrio",
+   "occurrences": 1
+  },
+  {
+   "name": "Mica",
+   "occurrences": 205
+  },
+  {
+   "name": "Molibdênio",
+   "occurrences": 75
+  },
+  {
+   "name": "Morganita",
+   "occurrences": 13
+  },
+  {
+   "name": "Muscovita",
+   "occurrences": 427
+  },
+  {
+   "name": "Mármore",
+   "occurrences": 970
+  },
+  {
+   "name": "Neodímio",
+   "occurrences": 1
+  },
+  {
+   "name": "Nióbio",
+   "occurrences": 564
+  },
+  {
+   "name": "Níquel",
+   "occurrences": 215
+  },
+  {
+   "name": "Ocre",
+   "occurrences": 10
+  },
+  {
+   "name": "Olivina",
+   "occurrences": 1
+  },
+  {
+   "name": "Opala",
+   "occurrences": 55
+  },
+  {
+   "name": "Ouro",
+   "occurrences": 4478
+  },
+  {
+   "name": "Paládio",
+   "occurrences": 4
+  },
+  {
+   "name": "Pegmatito",
+   "occurrences": 138
+  },
+  {
+   "name": "Petróleo",
+   "occurrences": 120
+  },
+  {
+   "name": "Pirita",
+   "occurrences": 252
+  },
+  {
+   "name": "Pirofilita",
+   "occurrences": 13
+  },
+  {
+   "name": "Platina",
+   "occurrences": 28
+  },
+  {
+   "name": "Potássio",
+   "occurrences": 7
+  },
+  {
+   "name": "Pozzolana",
+   "occurrences": 4
+  },
+  {
+   "name": "Prata",
+   "occurrences": 83
+  },
+  {
+   "name": "Quartzito",
+   "occurrences": 282
+  },
+  {
+   "name": "Quartzo",
+   "occurrences": 1034
+  },
+  {
+   "name": "Quartzo citrino",
+   "occurrences": 9
+  },
+  {
+   "name": "Quartzo fumê",
+   "occurrences": 13
+  },
+  {
+   "name": "Quartzo hialino (Cristal de rocha)",
+   "occurrences": 952
+  },
+  {
+   "name": "Quartzo prasiolita",
+   "occurrences": 2
+  },
+  {
+   "name": "Quartzo rosa",
+   "occurrences": 123
+  },
+  {
+   "name": "Riolito",
+   "occurrences": 3
+  },
+  {
+   "name": "Rocha ornamental",
+   "occurrences": 857
+  },
+  {
+   "name": "Rutilo",
+   "occurrences": 21
+  },
+  {
+   "name": "Rutênio",
+   "occurrences": 1
+  },
+  {
+   "name": "Safira",
+   "occurrences": 5
+  },
+  {
+   "name": "Saibro",
+   "occurrences": 504
+  },
+  {
+   "name": "Salgema",
+   "occurrences": 25
+  },
+  {
+   "name": "Salitre",
+   "occurrences": 17
+  },
+  {
+   "name": "Scheelita",
+   "occurrences": 101
+  },
+  {
+   "name": "Seixo (Material para construção civil)",
+   "occurrences": 70
+  },
+  {
+   "name": "Sericita",
+   "occurrences": 2
+  },
+  {
+   "name": "Serpentinito",
+   "occurrences": 32
+  },
+  {
+   "name": "Sienito",
+   "occurrences": 38
+  },
+  {
+   "name": "Silex",
+   "occurrences": 10
+  },
+  {
+   "name": "Sillimanita",
+   "occurrences": 12
+  },
+  {
+   "name": "Siltito",
+   "occurrences": 91
+  },
+  {
+   "name": "Silício",
+   "occurrences": 7
+  },
+  {
+   "name": "Smectita",
+   "occurrences": 31
+  },
+  {
+   "name": "Sodalita",
+   "occurrences": 10
+  },
+  {
+   "name": "Sódio",
+   "occurrences": 6
+  },
+  {
+   "name": "Talco",
+   "occurrences": 592
+  },
+  {
+   "name": "Terras raras",
+   "occurrences": 44
+  },
+  {
+   "name": "Titânio",
+   "occurrences": 355
+  },
+  {
+   "name": "Topázio",
+   "occurrences": 135
+  },
+  {
+   "name": "Trona",
+   "occurrences": 2
+  },
+  {
+   "name": "Tungstênio",
+   "occurrences": 998
+  },
+  {
+   "name": "Turfa",
+   "occurrences": 620
+  },
+  {
+   "name": "Turmalina",
+   "occurrences": 427
+  },
+  {
+   "name": "Turquesa",
+   "occurrences": 3
+  },
+  {
+   "name": "Tálio",
+   "occurrences": 1
+  },
+  {
+   "name": "Tântalo",
+   "occurrences": 1384
+  },
+  {
+   "name": "Tório",
+   "occurrences": 77
+  },
+  {
+   "name": "Urânio",
+   "occurrences": 113
+  },
+  {
+   "name": "Vanádio",
+   "occurrences": 27
+  },
+  {
+   "name": "Varvito",
+   "occurrences": 1
+  },
+  {
+   "name": "Vermiculita",
+   "occurrences": 142
+  },
+  {
+   "name": "Vidro vulcânico",
+   "occurrences": 3
+  },
+  {
+   "name": "Vidro vulcânico gemológico",
+   "occurrences": 1
+  },
+  {
+   "name": "Xisto",
+   "occurrences": 15
+  },
+  {
+   "name": "Zeólita",
+   "occurrences": 73
+  },
+  {
+   "name": "Zinco",
+   "occurrences": 236
+  },
+  {
+   "name": "Zircônio",
+   "occurrences": 62
+  },
+  {
+   "name": "Ágata",
+   "occurrences": 284
+  },
+  {
+   "name": "Água marinha",
+   "occurrences": 815
+  },
+  {
+   "name": "Água mineral",
+   "occurrences": 158
+  },
+  {
+   "name": "Água termal",
+   "occurrences": 40
+  },
+  {
+   "name": "Índio",
+   "occurrences": 3
+  },
+  {
+   "name": "Ítrio",
+   "occurrences": 4
+  },
+  {
+   "name": "Óleo",
+   "occurrences": 1
+  },
+  {
+   "name": "Ônix",
+   "occurrences": 27
+  }
+ ],
+ "provinces": [
+  {
+   "name": "Bacias Amazônicas",
+   "occurrences": 471
+  },
+  {
+   "name": "Borborema",
+   "occurrences": 7368
+  },
+  {
+   "name": "Indeterminada",
+   "occurrences": 8395
+  },
+  {
+   "name": "Mantiqueira",
+   "occurrences": 5625
+  },
+  {
+   "name": "Paraná",
+   "occurrences": 1331
+  },
+  {
+   "name": "Parnaíba",
+   "occurrences": 462
+  },
+  {
+   "name": "Províncias Amazônicas",
+   "occurrences": 2961
+  },
+  {
+   "name": "São Francisco",
+   "occurrences": 7746
+  },
+  {
+   "name": "Tocantins",
+   "occurrences": 2125
+  }
+ ]
+}
