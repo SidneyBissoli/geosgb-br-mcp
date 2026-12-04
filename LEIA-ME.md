@@ -206,7 +206,10 @@ que tocam o recorte, em graus quadrados. Serve para ordenar as unidades, não pa
 Toda resposta diz de onde veio, em três lugares:
 
 - no bloco `provenance` do resultado: camada consultada, filtro aplicado, URL que reproduz
-  a consulta no portal e instante da extração;
+  a consulta no portal, instante da extração e com que dificuldade o dado veio
+  (`retrieval`: consultas ao portal, tentativas e anomalias superadas no caminho — tempo
+  esgotado, erro do portal, resposta malformada; `unstable: true` quando o portal oscilou,
+  e uma linha do rodapé avisa);
 - no `_meta` da resposta, para clientes que auditam ou exibem a fonte;
 - no rodapé de texto mostrado acima, para clientes que só mostram texto.
 

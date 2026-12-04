@@ -145,6 +145,7 @@ async def search_lithology_by_area(
             point=point,
             derived=True,
             derivation_note=derivation_note(polygon_count, total_count),
+            retrieval=client.retrieval(),
         )
 
         # Aplicar offset e limit no cliente (API não suporta paginação)

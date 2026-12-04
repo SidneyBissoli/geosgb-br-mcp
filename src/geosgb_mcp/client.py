@@ -1,10 +1,83 @@
 """Cliente HTTP para ArcGIS REST API do Serviço Geológico do Brasil."""
 
 import asyncio
-import httpx
+import json
 from typing import Any
 
+import httpx
+
 from .constants import BASE_URL as _BASE_URL, DEFAULT_TIMEOUT, ENDPOINTS as _ENDPOINTS
+
+
+class SourceError(RuntimeError):
+    """A origem respondeu, mas não com dado: envelope de erro do ArcGIS ou
+    corpo fora da forma depois de todas as tentativas."""
+
+
+class CorpoMalformado(ValueError):
+    """Resposta 2xx que não é um objeto JSON (página HTML, JSON truncado)."""
+
+
+# Vocabulário FECHADO do contrato v1.1 (`RetrievalAnomalyKindSchema` do
+# @sbissoli/mcp-provenance): a ordem é a de serialização de `anomalies`.
+ANOMALY_KINDS = ("timeout", "network", "http_4xx", "http_5xx", "rate_limited", "malformed_body")
+
+# O que é da origem e pode passar na tentativa seguinte. 4xx é do pedido: não se repete.
+REPETIVEIS = frozenset({"timeout", "network", "http_5xx", "rate_limited", "malformed_body"})
+
+
+def _classe_do_codigo(codigo: Any) -> str:
+    """Classe da anomalia por código HTTP (do status ou do envelope do ArcGIS)."""
+    if codigo == 429:
+        return "rate_limited"
+    if isinstance(codigo, int) and codigo >= 500:
+        return "http_5xx"
+    return "http_4xx"
+
+
+def _corpo_json(response: httpx.Response) -> dict[str, Any]:
+    try:
+        corpo = response.json()
+    except (json.JSONDecodeError, UnicodeDecodeError) as e:
+        tipo = response.headers.get("content-type", "sem content-type")
+        raise CorpoMalformado(f"corpo não é JSON ({tipo})") from e
+    if not isinstance(corpo, dict):
+        raise CorpoMalformado(f"corpo JSON não é objeto ({type(corpo).__name__})")
+    return corpo
+
+
+class ColetorDeIdas:
+    """Conta idas, tentativas e anomalias de UM cliente (= uma chamada de tool)."""
+
+    def __init__(self) -> None:
+        self.requests = 0
+        self.attempts = 0
+        self.anomalias: dict[str, int] = {}
+
+    def nova_ida(self) -> None:
+        self.requests += 1
+
+    def tentativa(self) -> None:
+        self.attempts += 1
+
+    def anomalia(self, classe: str) -> None:
+        assert classe in ANOMALY_KINDS, classe
+        self.anomalias[classe] = self.anomalias.get(classe, 0) + 1
+
+    def bloco(self) -> dict[str, Any] | None:
+        """Forma canônica do contrato: chaves em ordem fixa, anomalias somadas
+        por classe na ordem do vocabulário, `unstable` derivado."""
+        if self.requests == 0:
+            return None
+        anomalies = [
+            {"kind": k, "count": self.anomalias[k]} for k in ANOMALY_KINDS if k in self.anomalias
+        ]
+        return {
+            "requests": self.requests,
+            "attempts": self.attempts,
+            "anomalies": anomalies,
+            "unstable": self.attempts > self.requests or bool(anomalies),
+        }
 
 
 class GeoSGBClient:
@@ -36,6 +109,7 @@ class GeoSGBClient:
         self.max_retries = max_retries
         self.retry_delay = retry_delay
         self._client: httpx.AsyncClient | None = None
+        self._coletor = ColetorDeIdas()
 
     async def _get_client(self) -> httpx.AsyncClient:
         """Retorna o cliente HTTP, criando-o se necessário."""
@@ -43,47 +117,87 @@ class GeoSGBClient:
             self._client = httpx.AsyncClient(timeout=self.timeout)
         return self._client
 
+    def retrieval(self) -> dict[str, Any] | None:
+        """O bloco `retrieval` (contrato de proveniência v1.1) desta chamada.
+
+        Medição real das idas deste cliente — e cada chamada de tool cria o seu
+        cliente, então é a medição da CHAMADA. `None` quando não houve ida
+        (nada medido), nunca um `{requests: 1, attempts: 1}` inventado.
+        """
+        return self._coletor.bloco()
+
     async def _request_with_retry(
         self, url: str, params: dict[str, Any]
-    ) -> httpx.Response:
+    ) -> dict[str, Any]:
         """
-        Executa requisição com retry em caso de erro.
+        Executa UMA ida à origem, com retry, e devolve o corpo JSON.
+
+        É o ponto único de rede do servidor: toda tentativa e toda anomalia
+        superada passam pelo coletor (`retrieval()`). Repete o que é da
+        origem e pode passar: 5xx, 429, timeout, falha de rede e corpo fora da
+        forma (HTML com 200, JSON inválido). O portal ArcGIS responde erro com
+        HTTP 200 e corpo `{"error": {"code": ...}}` (medido em 2026-12-04): o
+        código do envelope decide a classe — até 0.9.1 esse corpo passava como
+        sucesso e a tool dizia "0 resultados".
 
         Args:
             url: URL da requisição
             params: Parâmetros da query
 
         Returns:
-            Resposta HTTP
+            O corpo JSON (objeto) da resposta
 
         Raises:
-            httpx.HTTPStatusError: Se todas as tentativas falharem
+            httpx.HTTPStatusError: HTTP 4xx, ou 5xx/429 em todas as tentativas
+            httpx.TimeoutException, httpx.TransportError: idem, de rede
+            SourceError: envelope de erro do ArcGIS, ou corpo fora da forma
+                em todas as tentativas
         """
         client = await self._get_client()
-        last_error = None
+        self._coletor.nova_ida()
 
         for attempt in range(self.max_retries):
+            self._coletor.tentativa()
+            ultima = attempt == self.max_retries - 1
             try:
                 response = await client.get(url, params=params)
                 response.raise_for_status()
-                return response
-            except httpx.HTTPStatusError as e:
-                last_error = e
-                # Retry apenas para erros 5xx (servidor)
-                if e.response.status_code >= 500:
-                    if attempt < self.max_retries - 1:
+                corpo = _corpo_json(response)
+                erro = corpo.get("error")
+                if isinstance(erro, dict):
+                    codigo = erro.get("code")
+                    classe = _classe_do_codigo(codigo)
+                    self._coletor.anomalia(classe)
+                    if classe in REPETIVEIS and not ultima:
                         await asyncio.sleep(self.retry_delay * (attempt + 1))
                         continue
+                    raise SourceError(
+                        f"o portal do SGB recusou a consulta (código {codigo}: "
+                        f"{erro.get('message') or 'sem mensagem'})"
+                    )
+                return corpo
+            except httpx.HTTPStatusError as e:
+                classe = _classe_do_codigo(e.response.status_code)
+                self._coletor.anomalia(classe)
+                if classe in REPETIVEIS and not ultima:
+                    await asyncio.sleep(self.retry_delay * (attempt + 1))
+                    continue
                 raise
-            except (httpx.TimeoutException, httpx.ConnectError) as e:
-                last_error = e
-                if attempt < self.max_retries - 1:
+            except CorpoMalformado as e:
+                self._coletor.anomalia("malformed_body")
+                if not ultima:
+                    await asyncio.sleep(self.retry_delay * (attempt + 1))
+                    continue
+                raise SourceError(f"o portal do SGB respondeu fora da forma: {e}") from e
+            except (httpx.TimeoutException, httpx.TransportError) as e:
+                self._coletor.anomalia(
+                    "timeout" if isinstance(e, httpx.TimeoutException) else "network"
+                )
+                if not ultima:
                     await asyncio.sleep(self.retry_delay * (attempt + 1))
                     continue
                 raise
 
-        if last_error:
-            raise last_error
         raise RuntimeError("Erro inesperado no retry")
 
     async def query(
@@ -158,8 +272,7 @@ class GeoSGBClient:
             params["spatialRel"] = "esriSpatialRelIntersects"
             params["inSR"] = "4326"
 
-        response = await self._request_with_retry(url, params)
-        return response.json()
+        return await self._request_with_retry(url, params)
 
     async def get_count(self, endpoint_key: str, where: str = "1=1") -> int:
         """

@@ -83,3 +83,11 @@ instante da extração em UTC), uma lista `attribution`, o mesmo bloco em `_meta
 e um rodapé de texto. A fonte não declara licença de uso: o serviço publica só o
 copyrightText "Serviço Geológico do Brasil - SGB - CPRM". Ao citar, use
 "Fonte: Serviço Geológico do Brasil (SGB/CPRM) — GeoSGB".
+
+O bloco diz também com que dificuldade o dado veio (`provenance.retrieval`):
+quantas consultas ao portal, quantas tentativas e que anomalias foram superadas
+(tempo esgotado, falha de rede, erro ou recusa do portal, limite de consultas,
+resposta malformada). `unstable: true` quer dizer que o dado está certo, mas o
+portal oscilou no caminho, e o rodapé ganha a linha "Obtenção instável". Diga isso
+ao leitor em linguagem simples. `null` quando a resposta não foi ao portal (cache,
+referência offline).
