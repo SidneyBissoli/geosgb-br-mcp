@@ -29,6 +29,12 @@ dependencies = [
     "pydantic>=2.0.0",
 ]
 
+[project.urls]
+Homepage = "https://github.com/SidneyBissoli/geosgb-br-mcp"
+Repository = "https://github.com/SidneyBissoli/geosgb-br-mcp"
+Issues = "https://github.com/SidneyBissoli/geosgb-br-mcp/issues"
+"Leia-me (pt-BR)" = "https://github.com/SidneyBissoli/geosgb-br-mcp/blob/master/LEIA-ME.md"
+
 [project.optional-dependencies]
 dev = [
     "pytest>=8.0.0",

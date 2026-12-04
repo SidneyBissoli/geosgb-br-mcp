@@ -3,7 +3,7 @@
 [![CI](https://github.com/SidneyBissoli/geosgb-br-mcp/actions/workflows/ci.yml/badge.svg)](https://github.com/SidneyBissoli/geosgb-br-mcp/actions/workflows/ci.yml)
 ![Python](https://img.shields.io/badge/python-3.10%2B-3776AB)
 ![MCP](https://img.shields.io/badge/MCP-stdio-1f6feb)
-[![License: MIT](https://img.shields.io/badge/license-MIT-yellow)](LICENSE)
+[![License: MIT](https://img.shields.io/badge/license-MIT-yellow)](https://github.com/SidneyBissoli/geosgb-br-mcp/blob/master/LICENSE)
 
 🇧🇷 [Leia em Português](https://github.com/SidneyBissoli/geosgb-br-mcp/blob/master/LEIA-ME.md)
 
@@ -99,7 +99,7 @@ Open the configuration file (*Settings → Developer → Edit Config*) and add:
   "mcpServers": {
     "geosgb": {
       "command": "uvx",
-      "args": ["--from", "git+https://github.com/SidneyBissoli/geosgb-br-mcp", "geosgb-mcp"]
+      "args": ["geosgb-mcp"]
     }
   }
 }
@@ -110,7 +110,7 @@ Restart Claude Desktop. The tools show up under the name `geosgb`.
 ### Claude Code
 
 ```bash
-claude mcp add geosgb -- uvx --from git+https://github.com/SidneyBissoli/geosgb-br-mcp geosgb-mcp
+claude mcp add geosgb -- uvx geosgb-mcp
 ```
 
 ### Other MCP clients
@@ -118,7 +118,14 @@ claude mcp add geosgb -- uvx --from git+https://github.com/SidneyBissoli/geosgb-
 Any client that runs servers over stdio works, with the same command:
 
 ```bash
-uvx --from git+https://github.com/SidneyBissoli/geosgb-br-mcp geosgb-mcp
+uvx geosgb-mcp
+```
+
+### With pip
+
+```bash
+pip install geosgb-mcp
+geosgb-mcp
 ```
 
 ### From source
@@ -253,5 +260,5 @@ and `uv run --no-project --with pillow python scripts/gerar_icone.py` (the icon)
 
 ## License
 
-Code under the [MIT](LICENSE) license. The data queried belong to the Geological Survey of
+Code under the [MIT](https://github.com/SidneyBissoli/geosgb-br-mcp/blob/master/LICENSE) license. The data queried belong to the Geological Survey of
 Brazil; see [Data provenance and license](#data-provenance-and-license).
