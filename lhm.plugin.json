@@ -1,7 +1,7 @@
 {
   "identifier": "sidneybissoli-geosgb-br-mcp",
   "name": "GeoSGB — Serviço Geológico do Brasil",
-  "version": "0.9.0",
+  "version": "0.9.1",
   "icon": "⛏️",
   "description": "Servidor MCP dos dados geológicos do Brasil a partir do GeoSGB, o geoportal do Serviço Geológico do Brasil (SGB/CPRM): ocorrências minerais, terras raras, afloramentos e unidades litoestratigráficas. Brazil's geological data for your AI assistant: mineral occurrences, rare earths, outcrops and lithostratigraphic units from the Geological Survey of Brazil, with the source on every answer. Hosted on Cloudflare (Streamable HTTP, no auth) or local stdio via PyPI (uvx geosgb-mcp).",
   "author": "Sidney da Silva Pereira Bissoli",
