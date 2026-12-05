@@ -14,7 +14,7 @@ export const SERVER_CONFIG = {
    * Versão do servidor (/status, landing). O pacote é Python: a fonte é o pyproject.toml, e
    * tests/test_worker_sync.py reprova se esta divergir de `geosgb_mcp.__version__`.
    */
-  version: "0.10.0",
+  version: "0.10.1",
   /** Título de exibição. Mesmo texto do `title` do server.json. */
   title: "GeoSGB — Serviço Geológico do Brasil",
   /** Uma frase: o que o servidor serve e de qual fonte. */
