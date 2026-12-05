@@ -164,15 +164,21 @@ def _versao_do_corpo(bruto: object) -> str | None:
     return versao if isinstance(versao, str) else None
 
 
-def create_app() -> ASGIApp:
-    """O app ASGI do contêiner (também usado pelos testes, sem subir porta)."""
-    app = mcp.streamable_http_app(
+def app_do_sdk() -> ASGIApp:
+    """O app do SDK SEM o invólucro: o que o SDK faz sozinho. Só os testes o usam direto — o
+    sentinela (tests/test_sdk_sentinela.py) prende os dois defeitos que `RecusaPedidoInvalido`
+    contorna e reprova quando o SDK os consertar, para o remendo sair."""
+    return mcp.streamable_http_app(
         streamable_http_path=MCP_PATH,
         stateless_http=True,
         json_response=True,
         transport_security=TransportSecuritySettings(enable_dns_rebinding_protection=False),
     )
-    return RecusaPedidoInvalido(app, MCP_PATH)
+
+
+def create_app() -> ASGIApp:
+    """O app ASGI do contêiner (também usado pelos testes, sem subir porta)."""
+    return RecusaPedidoInvalido(app_do_sdk(), MCP_PATH)
 
 
 def _log_de_obtencao() -> None:
