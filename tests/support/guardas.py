@@ -89,7 +89,7 @@ def limite_sem_paginador(
     """Tools com `limit` e SEM parâmetro que alcance o que o teto corta (teto sem página = dado
     inalcançável), e as exceções que deixaram de ser necessárias."""
     excecoes = excecoes or {}
-    sem_pagina = sorted(t for t, l in limites.items() if l.paginador is None and t not in excecoes)
+    sem_pagina = sorted(t for t, lim in limites.items() if lim.paginador is None and t not in excecoes)
     mortas = sorted(t for t in excecoes if t not in limites or limites[t].paginador is not None)
     return sem_pagina, mortas
 

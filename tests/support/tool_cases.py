@@ -23,7 +23,7 @@ from __future__ import annotations
 
 import re
 
-from .casos import CasoDeTool, Json, algum, contem, todos
+from .casos import CasoDeTool, Json, contem, todos
 
 
 def _crescentes(xs: list[Json]) -> None:
