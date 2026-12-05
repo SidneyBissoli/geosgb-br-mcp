@@ -48,3 +48,29 @@ def test_relatorio_escapa_a_tabela_e_acrescenta_rodada_parcial(tmp_path):
     escrever_relatorio(arq, linhas, [Q.id], "11:00")
     texto = arq.read_text(encoding="utf-8")
     assert texto.count("# Answer eval") == 2 and f"11:00 UTC (partial: {Q.id})" in texto
+
+
+async def test_selecao_troca_para_auto_quando_o_modelo_recusa_o_forcado():
+    """Sonnet 5.5/Opus 5.5 devolvem 400 a tool_choice any: a rodada segue em auto, sem gastar retry."""
+    import httpx
+
+    from evals.queries import FIXTURES
+    from evals.run_selection import MAX_TOKENS, prever
+
+    vistos: list[dict] = []
+
+    def responder(req: httpx.Request) -> httpx.Response:
+        corpo = json.loads(req.content)
+        vistos.append(corpo)
+        if corpo["tool_choice"]["type"] != "auto":
+            msg = 'tool_choice: type "tool" and "any" are not supported for this model.'
+            return httpx.Response(400, json={"type": "error", "error": {"type": "invalid_request_error", "message": msg}})
+        return httpx.Response(200, json={"content": [{"type": "tool_use", "name": "search"}]})
+
+    estado = {"escolha": "any"}
+    async with httpx.AsyncClient(transport=httpx.MockTransport(responder)) as http:
+        assert await prever(http, FIXTURES[0], [], "m", "k", estado) == "search"
+        assert await prever(http, FIXTURES[1], [], "m", "k", estado) == "search"
+    assert estado["escolha"] == "auto"
+    assert [c["tool_choice"]["type"] for c in vistos] == ["any", "auto", "auto"]
+    assert all(c["max_tokens"] == MAX_TOKENS >= 16000 for c in vistos)
