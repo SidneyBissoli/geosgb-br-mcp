@@ -1,0 +1,38 @@
+name: mcpscore no ar (streamable http)
+
+# O `ci.yml` audita só o stdio (job `mcpscore`, piso 100). As regras do TRANSPORTE HTTP não
+# existem lá: em 05/12/2026 o hospedado estava em 193/195 com o stdio em 100%, e as duas
+# reprovações (JSON-RPC inválido com -32602 em vez de -32600; cabeçalho de versão que contradiz o
+# `_meta` sem -32020) só eram vistas pelo painel do portfólio. Consertadas na 0.10.1 e na 0.10.2.
+# Este workflow é a defesa: audita o endpoint público.
+#
+# Gatilhos (molde do mcpscore.yml do sih-br-mcp):
+# - TÉRMINO com sucesso do deploy (que roda na tag, não no push): auditar a cada push mediria a
+#   release anterior. Deploy que falhou deixou o ar como estava; reprovar aqui repetiria o vermelho.
+# - Semanal: o auditor não é estático (o `uvx` não pina) e regra nova dele também reprova; sem isto
+#   ela só apareceria no próximo deploy. Escala dos irmãos, uma hora cada, toda segunda (ibge 6h,
+#   medical 7h, bcb 8h, ilo 9h, uis 10h, senado 11h, sih 12h UTC): geosgb 13h.
+# - Manual.
+on:
+  workflow_run:
+    workflows: ["Deploy do Worker e do contêiner"]
+    types: [completed]
+  schedule:
+    - cron: "17 13 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  remoto:
+    name: contrato no que está no ar (streamable http)
+    if: >-
+      github.event_name != 'workflow_run' ||
+      github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: astral-sh/setup-uv@v7
+      - name: Auditar o endpoint em produção
+        run: uvx mcpscore --fail-under 100 https://geosgb.sidneybissoli.com/mcp
