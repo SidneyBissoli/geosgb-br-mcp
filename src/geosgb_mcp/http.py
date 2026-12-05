@@ -13,13 +13,15 @@ Rotas, na porta `PORT` (8080):
 - `GET /healthz` — 200 com nome e versão; NÃO vai ao portal do SGB. É o que o Worker sonda.
 
 O que NÃO fica aqui, de propósito: validação de Host/Origin, limite de requisições e
-telemetria — tudo no Worker, o único que fala com este processo. Por isso a proteção contra
+telemetria de uso — tudo no Worker (a exceção é a medição de obtenção de cada chamada, que
+só o processo enxerga e vai ao log, `_log_de_obtencao`), o único que fala com este processo. Por isso a proteção contra
 DNS rebinding do SDK é DESLIGADA de forma explícita: com o host padrão (127.0.0.1) ela só
 aceitaria Host local, e o pedido encaminhado chega com `Host: geosgb.sidneybissoli.com`.
 """
 
 from __future__ import annotations
 
+import logging
 import os
 
 from mcp.server.transport_security import TransportSecuritySettings
@@ -48,9 +50,23 @@ def create_app() -> Starlette:
     )
 
 
+def _log_de_obtencao() -> None:
+    """A medição de obtenção de cada chamada (`geosgb_mcp.obtencao`) vai ao stderr do
+    contêiner, que a Cloudflare guarda nos logs do Worker. Só aqui: no stdio, o log
+    fica no nível padrão (WARNING) e não polui o cliente local."""
+    log = logging.getLogger("geosgb_mcp.obtencao")
+    if not log.handlers:
+        h = logging.StreamHandler()
+        h.setFormatter(logging.Formatter("%(message)s"))
+        log.addHandler(h)
+    log.setLevel(logging.INFO)
+    log.propagate = False
+
+
 def main() -> None:
     import uvicorn
 
+    _log_de_obtencao()
     uvicorn.run(
         create_app(),
         host=os.environ.get("GEOSGB_HTTP_HOST", "0.0.0.0"),

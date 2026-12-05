@@ -1,9 +1,10 @@
-"""Diagnóstico de origem no SUCESSO (contrato de proveniência 1.1, desde 0.10.0).
+"""Medição de obtenção no cliente (desde 0.10.0): telemetria do construtor, não resposta.
 
 O cliente é o ponto único de rede do servidor: toda tentativa e toda anomalia superada passam pelo
-coletor de `GeoSGBClient`, e `retrieval()` devolve o bloco na forma canônica do `@sbissoli/mcp-provenance`
+coletor de `GeoSGBClient`, e `retrieval()` devolve a medição na forma canônica do portfólio
 (chaves em ordem fixa, anomalias somadas por classe na ordem do vocabulário, `unstable` derivado).
-Sem rede: cada caso é uma fila de respostas num `httpx.MockTransport`.
+Ao fechar, o cliente a grava no logger `geosgb_mcp.obtencao`, nas colunas de `colunasDeObtencao`
+do `@sbissoli/mcp-telemetry`. Sem rede: cada caso é uma fila de respostas num `httpx.MockTransport`.
 """
 
 from __future__ import annotations
@@ -14,8 +15,7 @@ import httpx
 import pytest
 
 from geosgb_mcp import client as client_module
-from geosgb_mcp.client import ANOMALY_KINDS, GeoSGBClient, SourceError
-from geosgb_mcp.envelope import aviso_de_obtencao
+from geosgb_mcp.client import ANOMALY_KINDS, GeoSGBClient, SourceError, colunas_de_obtencao
 
 OK = {"features": [{"attributes": {"ID_OCORRENCIA": 1}}]}
 
@@ -135,18 +135,13 @@ async def test_corpo_fora_da_forma_em_todas_as_tentativas_e_erro(monkeypatch):
     }
 
 
-def test_aviso_ao_leitor_e_o_do_locale_pt_br():
-    """Porte de `ptBR.retrievalNotice` (mcp-provenance/src/locale.ts): plural por
-    contagem, anomalias separadas por vírgula."""
-    assert aviso_de_obtencao({"requests": 1, "attempts": 2, "anomalies": [], "unstable": True}) == (
-        "Obtenção instável: 2 tentativas para 1 consulta à origem."
-    )
-    assert aviso_de_obtencao({
+def test_colunas_sao_as_do_mcp_telemetry():
+    """Porte de `colunasDeObtencao`: anomalias `classe:n` na ordem do vocabulário, idas,
+    tentativas; sem medição, `""`/0/0."""
+    assert colunas_de_obtencao(None) == {"anomalias": "", "idas": 0, "tentativas": 0}
+    assert colunas_de_obtencao({
         "requests": 2,
         "attempts": 4,
         "anomalies": [{"kind": "timeout", "count": 1}, {"kind": "http_5xx", "count": 2}],
         "unstable": True,
-    }) == (
-        "Obtenção instável: 4 tentativas para 2 consultas à origem "
-        "(1 tempo de resposta esgotado, 2 erros da origem)."
-    )
+    }) == {"anomalias": "timeout:1,http_5xx:2", "idas": 2, "tentativas": 4}

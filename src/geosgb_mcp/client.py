@@ -1,7 +1,16 @@
-"""Cliente HTTP para ArcGIS REST API do Serviço Geológico do Brasil."""
+"""Cliente HTTP para ArcGIS REST API do Serviço Geológico do Brasil.
+
+Ponto único de rede do servidor: toda tentativa e toda anomalia superada passam
+pelo coletor (`ColetorDeIdas`). A medição é do CONSTRUTOR, não do usuário — o
+dado que chega depois de uma repetição é o mesmo —, então ela não entra na
+resposta da tool (decisão do dono, 04/12/2026; contrato 2.0 do
+@sbissoli/mcp-provenance): ao fechar, o cliente grava UMA linha no logger
+`geosgb_mcp.obtencao` (no contêiner, vai ao log da Cloudflare).
+"""
 
 import asyncio
 import json
+import logging
 from typing import Any
 
 import httpx
@@ -18,8 +27,10 @@ class CorpoMalformado(ValueError):
     """Resposta 2xx que não é um objeto JSON (página HTML, JSON truncado)."""
 
 
-# Vocabulário FECHADO do contrato v1.1 (`RetrievalAnomalyKindSchema` do
-# @sbissoli/mcp-provenance): a ordem é a de serialização de `anomalies`.
+# Vocabulário FECHADO de anomalias do portfólio (`RetrievalAnomalyKindSchema` do
+# @sbissoli/mcp-provenance, `ORDEM_DAS_ANOMALIAS` do @sbissoli/mcp-telemetry).
+
+LOG_OBTENCAO = logging.getLogger("geosgb_mcp.obtencao")
 ANOMALY_KINDS = ("timeout", "network", "http_4xx", "http_5xx", "rate_limited", "malformed_body")
 
 # O que é da origem e pode passar na tentativa seguinte. 4xx é do pedido: não se repete.
@@ -118,7 +129,7 @@ class GeoSGBClient:
         return self._client
 
     def retrieval(self) -> dict[str, Any] | None:
-        """O bloco `retrieval` (contrato de proveniência v1.1) desta chamada.
+        """A medição de obtenção desta chamada, na forma canônica do portfólio.
 
         Medição real das idas deste cliente — e cada chamada de tool cria o seu
         cliente, então é a medição da CHAMADA. `None` quando não houve ida
@@ -291,7 +302,28 @@ class GeoSGBClient:
         return result.get("count", 0)
 
     async def close(self) -> None:
-        """Fecha o cliente HTTP."""
+        """Fecha o cliente HTTP e entrega a medição da chamada à telemetria."""
         if self._client is not None and not self._client.is_closed:
             await self._client.aclose()
             self._client = None
+        registrar_obtencao(self.retrieval())
+
+
+def colunas_de_obtencao(r: dict[str, Any] | None) -> dict[str, Any]:
+    """Porte de `colunasDeObtencao` (@sbissoli/mcp-telemetry 0.2.0): as mesmas três
+    colunas que os servidores TypeScript gravam (`anomalias`, `idas`, `tentativas`)."""
+    if not r:
+        return {"anomalias": "", "idas": 0, "tentativas": 0}
+    anomalias = ",".join(f"{a['kind']}:{a['count']}" for a in r["anomalies"])
+    return {"anomalias": anomalias, "idas": r["requests"], "tentativas": r["attempts"]}
+
+
+def registrar_obtencao(r: dict[str, Any] | None) -> None:
+    """Uma linha JSON por chamada que foi à origem. Nunca lança: telemetria não
+    derruba resposta. Chamada sem ida (cache) não grava nada."""
+    if not r:
+        return
+    try:
+        LOG_OBTENCAO.info(json.dumps({"evento": "obtencao", **colunas_de_obtencao(r)}, ensure_ascii=False))
+    except Exception:  # noqa: BLE001
+        pass
