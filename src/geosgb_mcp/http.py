@@ -44,11 +44,13 @@ async def healthz(_request: Request) -> JSONResponse:
 
 
 INVALID_REQUEST = -32600
+HEADER_MISMATCH = -32020
+META_PROTOCOL_VERSION = "io.modelcontextprotocol/protocolVersion"
 _ILEGIVEL = object()  # sentinela: corpo que não é JSON (o SDK responde -32700)
 
 
 class RecusaPedidoInvalido:
-    """Recusa com -32600 (Invalid Request) o JSON que não é mensagem JSON-RPC válida.
+    """Recusa com -32600 o JSON que não é mensagem JSON-RPC válida, e com -32020 a versão contraditória.
 
     O SDK Python (`mcp` 2.3.0, `streamable_http.py`) devolve -32602 (Invalid params) quando o
     corpo é JSON bem formado mas o envelope não valida — `method` numérico, `jsonrpc` ausente,
@@ -60,6 +62,15 @@ class RecusaPedidoInvalido:
     que ele usa (`jsonrpc_message_adapter`): o que passa segue intacto (o corpo é reentregue
     byte a byte); JSON ilegível também segue, e o SDK responde -32700, que já está certo.
     Quando o SDK passar a responder -32600, este invólucro vira redundante, não errado.
+
+    Segunda recusa, mesma razão (medida no hospedado em 2026-12-05, depois da 0.10.1: 194/195,
+    `readiness_2026_protocol_version_header_mismatch_rejected`): cabeçalho
+    `MCP-Protocol-Version` que CONTRADIZ a versão que o corpo declara em
+    `params._meta["io.modelcontextprotocol/protocolVersion"]` é HeaderMismatch (-32020,
+    HTTP 400). O SDK faz essa conferência (`mcp.shared.inbound`), mas só no caminho da era
+    2026-07-28, e escolhe a era pelo CABEÇALHO: com o cabeçalho legado o pedido moderno cai no
+    caminho antigo e volta -32601 com 200. Cliente que diz duas versões ao mesmo tempo recebe a
+    recusa, não uma das duas respostas. Pedido sem `_meta` de versão (o legado) não é tocado.
     """
 
     def __init__(self, app: ASGIApp, path: str) -> None:
@@ -104,6 +115,26 @@ class RecusaPedidoInvalido:
                 await resposta(scope, receive, send)
                 return
 
+            cabecalho = _cabecalho(scope, b"mcp-protocol-version")
+            declarada = _versao_do_corpo(bruto)
+            if cabecalho is not None and declarada is not None and cabecalho != declarada:
+                resposta = JSONResponse(
+                    {
+                        "jsonrpc": "2.0",
+                        "id": bruto.get("id"),
+                        "error": {
+                            "code": HEADER_MISMATCH,
+                            "message": (
+                                f"MCP-Protocol-Version header ({cabecalho}) does not match "
+                                f"params._meta protocol version ({declarada})"
+                            ),
+                        },
+                    },
+                    status_code=400,
+                )
+                await resposta(scope, receive, send)
+                return
+
         entregue = False
 
         async def reentrega() -> Message:
@@ -114,6 +145,23 @@ class RecusaPedidoInvalido:
             return await receive()
 
         await self.app(scope, reentrega, send)
+
+
+def _cabecalho(scope: Scope, nome: bytes) -> str | None:
+    for chave, valor in scope.get("headers", []):
+        if chave.lower() == nome:
+            return valor.decode("latin-1").strip()
+    return None
+
+
+def _versao_do_corpo(bruto: object) -> str | None:
+    """A versão que o pedido declara no envelope por pedido da era 2026-07-28, ou None."""
+    if not isinstance(bruto, dict):
+        return None
+    params = bruto.get("params")
+    meta = params.get("_meta") if isinstance(params, dict) else None
+    versao = meta.get(META_PROTOCOL_VERSION) if isinstance(meta, dict) else None
+    return versao if isinstance(versao, str) else None
 
 
 def create_app() -> ASGIApp:

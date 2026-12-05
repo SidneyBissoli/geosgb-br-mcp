@@ -106,3 +106,30 @@ def test_json_ilegivel_segue_ao_sdk_com_32700(cliente):
 def test_pedido_valido_atravessa_o_involucro_intacto(cliente):
     # O corpo lido pela validação é reentregue ao SDK byte a byte.
     assert _rpc(cliente, "ping", id_=25) == {"jsonrpc": "2.0", "id": 25, "result": {}}
+
+
+_META_MODERNO = {
+    "io.modelcontextprotocol/protocolVersion": "2026-07-28",
+    "io.modelcontextprotocol/clientInfo": {"name": "teste", "version": "0"},
+    "io.modelcontextprotocol/clientCapabilities": {},
+}
+
+
+def test_cabecalho_contradiz_versao_do_corpo_e_32020(cliente):
+    # A sonda do mcpscore: cabeçalho legado, corpo moderno. O SDK escolhe a era pelo cabeçalho e
+    # respondia -32601 com 200; a spec manda HeaderMismatch (-32020) com 400.
+    cab = {**CABECALHOS, "mcp-protocol-version": "2025-11-25", "mcp-method": "server/discover"}
+    corpo = {"jsonrpc": "2.0", "id": 23, "method": "server/discover", "params": {"_meta": _META_MODERNO}}
+    r = cliente.post(MCP_PATH, json=corpo, headers=cab)
+    assert r.status_code == 400
+    erro = r.json()
+    assert erro["id"] == 23 and erro["error"]["code"] == -32020
+    assert "2025-11-25" in erro["error"]["message"] and "2026-07-28" in erro["error"]["message"]
+
+
+def test_cabecalho_igual_ao_corpo_e_legado_sem_meta_seguem(cliente):
+    cab = {**CABECALHOS, "mcp-protocol-version": "2026-07-28", "mcp-method": "server/discover"}
+    corpo = {"jsonrpc": "2.0", "id": 26, "method": "server/discover", "params": {"_meta": _META_MODERNO}}
+    assert cliente.post(MCP_PATH, json=corpo, headers=cab).status_code == 200
+    # Legado: cabeçalho de versão e corpo sem `_meta` de versão — nada a contradizer.
+    assert _rpc(cliente, "tools/list", id_=27)["result"]["tools"]
