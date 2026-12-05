@@ -1,16 +1,18 @@
-"""Mede se o agente USA o diagnóstico de origem (`provenance.retrieval`, contrato 1.1, desde 0.10.0).
+"""Prova que a resposta ao usuário NÃO fala de obtenção, mesmo quando a origem oscila (desde 0.10.0).
 
-Condição de fechamento do item "Diagnóstico de origem no SUCESSO" do ROADMAP: sem medir, é mais um campo
-que ninguém lê. A/B pelo `claude -p` da assinatura (as mesmas regras da camada 4b, `run_answers.py`):
+Decisão do dono (04/12/2026): a resposta leva proveniência; a dificuldade de obtenção (tentativas,
+anomalias) é do construtor e vai à telemetria (`geosgb_mcp.obtencao`). Antes da decisão, com o campo
+`provenance.retrieval` na resposta, o agente avisava a oscilação em 9/9 respostas e dizia "erro HTTP 5xx"
+em 8/9. A/B pelo `claude -p` da assinatura (as mesmas regras da camada 4b, `run_answers.py`):
 
-- braço LIMPO: o servidor de sempre — `retrieval.unstable = false`, rodapé sem aviso;
+- braço LIMPO: o servidor de sempre;
 - braço OSCILANTE: `evals/servidor_oscilante.py` — o portal responde 503 na 1ª tentativa de cada ida,
-  o cliente retenta e o dado chega, com `retrieval.unstable = true` e a linha "Obtenção instável".
+  o cliente retenta e o dado chega.
 
 As perguntas são as da 4b (`--perguntas`, default três), feitas `--repeticoes` vezes em cada braço, SEM
-mencionar instabilidade. Para cada resposta: o dado está certo (os `must_match` da 4b) e a resposta AVISA
-a oscilação (`AVISO`)? O número que importa é a taxa de aviso no braço oscilante contra a do limpo (que
-é o falso positivo) — e, entre as que avisam, quantas vazam jargão (`JARGAO`). Relatório em `evals/results/retrieval-<data>.md`. É medição, não portão: sai 0 com
+mencionar instabilidade. Para cada resposta: o dado está certo (os `must_match` da 4b), a resposta fala
+de obtenção (`AVISO`) e, se fala, com jargão (`JARGAO`)? O esperado é dado certo nos dois braços e aviso
+0 nos dois. Relatório em `evals/results/retrieval-<data>.md`. É medição, não portão: sai 0 com
 qualquer taxa; sai 1 só se alguma chamada do `claude` quebrou.
 
 Uso (da raiz do repositório):

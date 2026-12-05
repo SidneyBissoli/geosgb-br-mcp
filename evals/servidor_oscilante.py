@@ -2,9 +2,9 @@
 
 Braço "oscilante" de `run_retrieval.py`. Nada no pacote muda: o invólucro troca o `httpx.AsyncClient`
 que o cliente cria por um cujo transporte responde 503 na primeira vez que vê cada URL e repassa as
-seguintes ao portal real. O cliente retenta (2 s), a 2ª tentativa traz o dado, e a resposta sai com
-`provenance.retrieval = {requests: 1, attempts: 2, anomalies: [http_5xx×1], unstable: true}` e a linha
-"Obtenção instável" no rodapé — exatamente o que um sucesso depois de uma oscilação real produz.
+seguintes ao portal real. O cliente retenta (2 s) e a 2ª tentativa traz o dado — exatamente o que um
+sucesso depois de uma oscilação real produz. A resposta tem de sair igual à do braço limpo; a oscilação
+vai só à telemetria (`geosgb_mcp.obtencao`: idas 1, tentativas 2, `http_5xx:1`).
 
 Uso (o `run_retrieval.py` faz isto sozinho): `python evals/servidor_oscilante.py`.
 """

@@ -133,7 +133,7 @@ URL_MG = (
     "&geometryType=esriGeometryEnvelope&spatialRel=esriSpatialRelIntersects&inSR=4326"
 )
 BLOCO_OCORRENCIAS_MG = {
-    "contract_version": "1.1",
+    "contract_version": "1.0",
     "source": {
         "name": "Serviço Geológico do Brasil (SGB/CPRM) — GeoSGB",
         "agency": "Serviço Geológico do Brasil (SGB/CPRM)",
@@ -167,7 +167,6 @@ BLOCO_OCORRENCIAS_MG = {
     "derived": False,
     "derivation_note": None,
     "served_from_cache": False,
-    "retrieval": None,
     "field_sources": None,
 }
 
@@ -184,8 +183,7 @@ def test_bloco_de_proveniencia_obedece_ao_contrato():
     assert list(bloco) == [
         "contract_version", "source", "dataset", "dimension_key", "data_vintage",
         "retrieved_at", "source_url", "api_version", "license", "citation",
-        "notices", "derived", "derivation_note", "served_from_cache", "retrieval",
-        "field_sources",
+        "notices", "derived", "derivation_note", "served_from_cache", "field_sources",
     ]
     assert bloco == BLOCO_OCORRENCIAS_MG
     assert Provenance(**bloco).model_dump() == bloco

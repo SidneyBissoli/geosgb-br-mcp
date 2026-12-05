@@ -100,9 +100,7 @@ async def search_mineral_occurrences(
             geometry=bbox,
         )
         # Instante real da extração: logo após a resposta do portal.
-        provenance = build_provenance(
-            "ocorrencias", where_clause, bbox, retrieval=client.retrieval()
-        )
+        provenance = build_provenance("ocorrencias", where_clause, bbox)
 
         # Ordem por id antes do corte: a fonte não pagina nem ordena, e a página
         # `offset` de uma chamada só continua a da anterior se a ordem for nossa.
@@ -202,9 +200,7 @@ async def search_rare_earth_occurrences(
             out_fields=",".join(RARE_EARTH_FIELDS),
             geometry=bbox,
         )
-        provenance = build_provenance(
-            "ocorrencias", where_clause, bbox, retrieval=client.retrieval()
-        )
+        provenance = build_provenance("ocorrencias", where_clause, bbox)
 
         features = ordenar_por_id(result.get("features", []), "ID_OCORRENCIA")
         total_count = len(features)
@@ -277,9 +273,7 @@ async def get_occurrence_details(occurrence_id: int) -> dict:
             out_fields="*",
             return_geometry=True,
         )
-        provenance = build_provenance(
-            "ocorrencias", where_clause, retrieval=client.retrieval()
-        )
+        provenance = build_provenance("ocorrencias", where_clause)
 
         features = result.get("features", [])
         if not features:
@@ -348,9 +342,8 @@ class SubstancesCache:
 _substances_cache = SubstancesCache(SUBSTANCES_CACHE_TTL)
 
 
-async def _fetch_substances() -> tuple[list[str], str, dict | None]:
-    """Baixa a camada inteira (só SUBSTANCIAS, sem geometria) e deduplica.
-    Devolve também o `retrieval` medido nessa ida."""
+async def _fetch_substances() -> tuple[list[str], str]:
+    """Baixa a camada inteira (só SUBSTANCIAS, sem geometria) e deduplica."""
     client = GeoSGBClient()
     try:
         result = await client.query(
@@ -360,7 +353,6 @@ async def _fetch_substances() -> tuple[list[str], str, dict | None]:
             return_geometry=False,
         )
         retrieved_at = now_utc_iso()
-        retrieval = client.retrieval()
     finally:
         await client.close()
 
@@ -371,7 +363,7 @@ async def _fetch_substances() -> tuple[list[str], str, dict | None]:
             for s in subst.split(","):
                 if s.strip():
                     substances.add(s.strip())
-    return sorted(substances), retrieved_at, retrieval
+    return sorted(substances), retrieved_at
 
 
 async def list_mineral_substances() -> dict:
@@ -390,19 +382,12 @@ async def list_mineral_substances() -> dict:
     cache = _substances_cache
     async with cache.lock:
         served_from_cache = cache.valid()
-        # Acerto de cache não é ida à origem: entra em `retrieved_at` e em
-        # `served_from_cache`, nunca em `retrieval` (null = não houve ida).
-        retrieval = None
         if not served_from_cache:
-            substances, retrieved_at, retrieval = await _fetch_substances()
+            substances, retrieved_at = await _fetch_substances()
             cache.store(substances, retrieved_at)
 
     provenance = build_provenance(
-        "ocorrencias",
-        "1=1",
-        retrieved_at=cache.retrieved_at,
-        served_from_cache=served_from_cache,
-        retrieval=retrieval,
+        "ocorrencias", "1=1", retrieved_at=cache.retrieved_at, served_from_cache=served_from_cache
     )
     return {
         "count": len(cache.substances),

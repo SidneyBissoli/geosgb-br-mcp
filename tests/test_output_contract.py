@@ -21,6 +21,7 @@ from __future__ import annotations
 
 import asyncio
 import json
+import logging
 import re
 import time
 from dataclasses import dataclass, field
@@ -258,7 +259,7 @@ class Portal:
         self.cenario = cenario
         self.requisicoes: list[httpx.Request] = []
         # Anomalias servidas, na ordem, ANTES da resposta do cenário — uma por
-        # tentativa (desde 0.10.0: é o que o bloco `retrieval` tem de contar).
+        # tentativa (desde 0.10.0: é o que a telemetria de obtenção conta).
         self.antes: list[httpx.Response | Exception] = []
 
     def handler(self, request: httpx.Request) -> httpx.Response:
@@ -797,7 +798,7 @@ async def test_toda_resposta_carrega_proveniencia(caso: Caso, portal):
     # foi (o portal falso só responde pela camada do cenário).
     camada = LAYERS[caso.camada]
     assert caso.camada == caso.cenario.camada
-    assert bloco["contract_version"] == "1.1"
+    assert bloco["contract_version"] == "1.0"
     assert bloco["source"]["name"] == "Serviço Geológico do Brasil (SGB/CPRM) — GeoSGB"
     assert bloco["source"]["endpoint"] == layer_url(caso.camada)
     assert bloco["dataset"] == {"id": caso.camada, "version": None, "name": camada.name}
@@ -1225,10 +1226,13 @@ def test_agregacao_por_sigla():
 
 
 # ---------------------------------------------------------------------------
-# Diagnóstico de origem no sucesso (`retrieval`, contrato 1.1, desde 0.10.0)
+# Obtenção: medida e gravada na telemetria, NUNCA na resposta (desde 0.10.0)
 # ---------------------------------------------------------------------------
+# Decisão do dono (04/12/2026): a resposta leva proveniência; a dificuldade de
+# obtenção é do construtor. O dado que chega depois de uma repetição é o mesmo.
 
 ARGS_MG = {"bbox_xmin": -47.5, "bbox_ymin": -20.5, "bbox_xmax": -46.0, "bbox_ymax": -19.0}
+DIAGNOSTICO = re.compile(r"retrieval|unstable|http_5xx|malformed_body|attempts|Obtenção instável")
 
 
 @pytest.fixture
@@ -1244,23 +1248,38 @@ def sem_espera(monkeypatch):
     monkeypatch.setattr(GeoSGBClient, "__init__", novo)
 
 
-async def test_sucesso_limpo_mede_uma_ida_uma_tentativa(portal):
-    """Sucesso de primeira: o bloco MEDE (não é null) e diz que foi limpo; o
-    rodapé não ganha linha."""
+@pytest.fixture
+def obtencao(caplog):
+    """As linhas que a chamada gravou no logger de telemetria, já decodificadas."""
+    caplog.set_level(logging.INFO, logger="geosgb_mcp.obtencao")
+
+    def linhas() -> list[dict]:
+        return [json.loads(r.getMessage()) for r in caplog.records if r.name == "geosgb_mcp.obtencao"]
+
+    return linhas
+
+
+def _sem_diagnostico(r) -> None:
+    """Nem o objeto, nem o espelho `_meta`, nem o texto, nem o rodapé falam de obtenção."""
+    tudo = json.dumps(
+        {"sc": r.structured_content, "meta": r.meta, "txt": [c.text for c in r.content]}, ensure_ascii=False
+    )
+    assert not DIAGNOSTICO.search(tudo), DIAGNOSTICO.search(tudo)
+
+
+async def test_sucesso_limpo_vai_a_telemetria_e_nao_a_resposta(portal, obtencao):
     portal(CHEIO)
     async with conectar() as cliente:
         r = await cliente.call_tool("search_mineral_occurrences", ARGS_MG)
     assert not r.is_error, r.content[0].text
-    bloco = r.structured_content["provenance"]
-    assert bloco["retrieval"] == {"requests": 1, "attempts": 1, "anomalies": [], "unstable": False}
-    assert "Obtenção instável" not in r.content[1].text
+    _sem_diagnostico(r)
+    assert obtencao() == [{"evento": "obtencao", "anomalias": "", "idas": 1, "tentativas": 1}]
 
 
-async def test_sucesso_depois_de_anomalias_sai_instavel(portal, sem_espera):
-    """O caso que motivou o campo: o portal oscila (HTML com 200, depois envelope
-    de erro 500 do ArcGIS) e a terceira tentativa traz o dado. A resposta é a
-    mesma de um sucesso limpo, mas o bloco, o espelho `_meta` e o rodapé dizem
-    que a fonte oscilou."""
+async def test_origem_oscilando_resposta_igual_telemetria_conta(portal, sem_espera, obtencao):
+    """O portal oscila (HTML com 200, depois envelope de erro 500 do ArcGIS) e a
+    terceira tentativa traz o dado. A resposta não diz nada disso — o dado é o
+    mesmo —; a telemetria registra as três tentativas e as duas anomalias."""
     fonte = portal(CHEIO)
     fonte.antes = [
         httpx.Response(200, text="<html>manutenção</html>", headers={"content-type": "text/html"}),
@@ -1270,20 +1289,10 @@ async def test_sucesso_depois_de_anomalias_sai_instavel(portal, sem_espera):
         r = await cliente.call_tool("search_mineral_occurrences", ARGS_MG)
     assert not r.is_error, r.content[0].text
     assert len(fonte.requisicoes) == 3
-    esperado = {
-        "requests": 1,
-        "attempts": 3,
-        "anomalies": [{"kind": "http_5xx", "count": 1}, {"kind": "malformed_body", "count": 1}],
-        "unstable": True,
-    }
-    assert r.structured_content["provenance"]["retrieval"] == esperado
-    assert r.meta["com.sidneybissoli.geosgb/provenance"]["retrieval"] == esperado
-    assert json.loads(r.content[0].text)["provenance"]["retrieval"] == esperado
-    linhas = r.content[1].text.splitlines()
-    assert linhas[3] == (
-        "Obtenção instável: 3 tentativas para 1 consulta à origem "
-        "(1 erro da origem, 1 resposta malformada)."
-    ), linhas
+    _sem_diagnostico(r)
+    assert obtencao() == [
+        {"evento": "obtencao", "anomalias": "http_5xx:1,malformed_body:1", "idas": 1, "tentativas": 3}
+    ]
 
 
 async def test_envelope_de_erro_4xx_vira_erro_e_nao_zero_resultados(portal, sem_espera):
@@ -1298,13 +1307,12 @@ async def test_envelope_de_erro_4xx_vira_erro_e_nao_zero_resultados(portal, sem_
     assert len(fonte.requisicoes) == 1
 
 
-async def test_lista_de_substancias_do_cache_nao_mede_ida(portal):
-    """Acerto de cache não é ida à origem: `retrieval` null (não medido), não um
-    `{1, 1}` inventado; a ida original mede normalmente."""
+async def test_lista_de_substancias_do_cache_nao_grava_obtencao(portal, obtencao):
+    """Acerto de cache não é ida à origem: nada na telemetria (não medido), nunca
+    um `1/1` inventado; a ida original grava normalmente."""
     portal(SUBSTANCIAS_CHEIAS)
     async with conectar() as cliente:
-        primeira = await cliente.call_tool("list_mineral_substances", {})
+        await cliente.call_tool("list_mineral_substances", {})
         segunda = await cliente.call_tool("list_mineral_substances", {})
-    p1, p2 = primeira.structured_content["provenance"], segunda.structured_content["provenance"]
-    assert p1["retrieval"] == {"requests": 1, "attempts": 1, "anomalies": [], "unstable": False}
-    assert p2["served_from_cache"] is True and p2["retrieval"] is None
+    assert segunda.structured_content["provenance"]["served_from_cache"] is True
+    assert obtencao() == [{"evento": "obtencao", "anomalias": "", "idas": 1, "tentativas": 1}]

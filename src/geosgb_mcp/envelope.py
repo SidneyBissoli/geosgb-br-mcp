@@ -12,10 +12,8 @@ A Sessão 1 (0.4.0) entregou só o canal 1 — `structuredContent.provenance` +
 É o mesmo envelope de `ctx.result()` do `@sbissoli/mcp-provenance` (pacote
 TypeScript do mcp-br-commons, que este servidor Python não consome): bloco 1
 o JSON, bloco 2 o rodapé, `_meta` com as duas chaves. O rodapé é porte fiel de
-`footer.ts` com o locale pt-BR para um bloco de contrato 1.1: desde 0.10.0 o
-rodapé ganha a linha de obtenção instável (`retrievalNotice`) quando
-`retrieval.unstable`; as linhas de exceção da 1.3 — derivado, avisos — não se
-aplicam a 1.1, como lá.
+`footer.ts` com o locale pt-BR para um bloco de contrato 1.0 (as linhas de
+exceção da 1.3 — derivado, avisos — não se aplicam a 1.0, como lá).
 
 Uma diferença deliberada: lá o bloco 1 é o dado SEM a proveniência; aqui é o
 objeto inteiro, igual ao `structuredContent` — tests/test_output_contract.py
@@ -39,16 +37,6 @@ META_ATTRIBUTION = f"{META_NAMESPACE}/attribution"
 # não alterar sem decisão nova lá).
 REQUEST_NOTICE = "A referência completa desta informação pode ser solicitada nesta própria conversa."
 
-# `ANOMALY_PT` do locale pt-BR do mcp-provenance: (singular, plural), na ordem do vocabulário.
-ANOMALIAS_PT = {
-    "timeout": ("tempo de resposta esgotado", "tempos de resposta esgotados"),
-    "network": ("falha de rede", "falhas de rede"),
-    "http_4xx": ("recusa da origem", "recusas da origem"),
-    "http_5xx": ("erro da origem", "erros da origem"),
-    "rate_limited": ("limite de consultas atingido", "limites de consultas atingidos"),
-    "malformed_body": ("resposta malformada", "respostas malformadas"),
-}
-
 _ISO = re.compile(r"^(\d{4})-(\d{2})-(\d{2})(?:T(\d{2}):(\d{2}))?")
 
 
@@ -61,24 +49,8 @@ def _timestamp_humano(iso: str) -> str:
     return f"{d}/{mo}/{y} às {hh}:{mm} (UTC)" if hh is not None else f"{d}/{mo}/{y}"
 
 
-def _plural(n: int, singular: str, plural: str) -> str:
-    return f"{n} {singular if n == 1 else plural}"
-
-
-def aviso_de_obtencao(r: dict[str, Any]) -> str:
-    """`retrievalNotice` do locale pt-BR: a frase ao leitor quando a obtenção oscilou."""
-    cabeca = (
-        f"Obtenção instável: {_plural(r['attempts'], 'tentativa', 'tentativas')} para "
-        f"{_plural(r['requests'], 'consulta', 'consultas')} à origem"
-    )
-    if not r["anomalies"]:
-        return f"{cabeca}."
-    itens = [_plural(a["count"], *ANOMALIAS_PT[a["kind"]]) for a in r["anomalies"]]
-    return f"{cabeca} ({', '.join(itens)})."
-
-
 def footer(provenance: dict[str, Any]) -> str:
-    """Rodapé humano de UM bloco de proveniência (contrato 1.1)."""
+    """Rodapé humano de UM bloco de proveniência (contrato 1.0)."""
     partes = [f"Fonte: {provenance['source']['name']}", provenance["source_url"]]
     if provenance.get("data_vintage"):
         partes.append(f"dados de {provenance['data_vintage']}")
@@ -87,9 +59,6 @@ def footer(provenance: dict[str, Any]) -> str:
     licenca = provenance["license"].get("id") or provenance["license"].get("name")
     if licenca:
         linhas.append(f"Licença: {licenca if licenca.endswith('.') else licenca + '.'}")
-    retrieval = provenance.get("retrieval")
-    if retrieval and retrieval["unstable"]:
-        linhas.append(aviso_de_obtencao(retrieval))
     linhas.append(REQUEST_NOTICE)
     return "\n".join(linhas)
 

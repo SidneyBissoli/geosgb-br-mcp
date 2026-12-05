@@ -1,4 +1,4 @@
-"""Bloco de proveniência — contrato v1.1 do portfólio, escrito à mão.
+"""Bloco de proveniência — contrato v1.0 do portfólio, escrito à mão.
 
 A lib do portfólio (`@sbissoli/mcp-provenance`, em mcp-br-commons) é
 TypeScript; este servidor é Python, então o mesmo bloco canônico é montado
@@ -13,13 +13,6 @@ pré-requisito) `LAYER_URL`, `SOURCE.endpoint`, `DATASET` e a `citation`
 eram constantes fixas de `ocorrencias`, e a primeira tool sobre outra camada
 citaria a camada errada; o bloco de ocorrências continua byte a byte igual
 (tests/test_models.py prende o bloco inteiro).
-
-Desde 0.10.0 o contrato é o 1.1: a chave `retrieval` (entre
-`served_from_cache` e `field_sources`, a ordem do `render.ts`) é o
-diagnóstico de origem da chamada — idas, tentativas e anomalias superadas
-até o sucesso, MEDIDAS pelo cliente (`GeoSGBClient.retrieval()`), ou `null`
-quando não houve ida (cache, referência offline). Um sucesso depois de duas
-respostas anômalas do portal deixa de parecer igual a um de primeira.
 
 O que o geoportal declara (medido em 2026-09-17 por `?f=pjson`, por
 serviço): `currentVersion` 11.3, sem `lastEditDate` (por isso `data_vintage`
@@ -36,7 +29,7 @@ from urllib.parse import urlencode
 
 from .constants import BASE_URL, LAYERS, Layer
 
-CONTRACT_VERSION = "1.1"
+CONTRACT_VERSION = "1.0"
 
 SOURCE_NAME = "Serviço Geológico do Brasil (SGB/CPRM) — GeoSGB"
 AGENCY = "Serviço Geológico do Brasil (SGB/CPRM)"
@@ -109,7 +102,6 @@ def build_provenance(
     point: tuple[float, float] | None = None,
     derived: bool = False,
     derivation_note: str | None = None,
-    retrieval: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     """Bloco canônico para UMA ida à camada `endpoint_key` (de `constants.LAYERS`).
 
@@ -125,10 +117,8 @@ def build_provenance(
     ORIGINAL ao portal, não o de agora — é o que o contrato manda.
     `derived=True` com `derivation_note` marca resposta que NÃO é a fonte
     crua (desde 0.7.0, `get_lithology_by_area`: agregação por unidade no
-    cliente); as demais tools devolvem o que a fonte devolveu, recortado.
-    `retrieval` é o que `GeoSGBClient.retrieval()` mediu na chamada — `None`
-    (o default) quando não houve ida. A ordem das chaves é a do contrato e é
-    parte dele.
+    cliente); as demais tools devolvem o que a fonte devolveu, recortado. A
+    ordem das chaves é a do contrato e é parte dele.
     """
     if geometry and point:
         raise ValueError("build_provenance(): `geometry` e `point` são exclusivos")
@@ -183,6 +173,5 @@ def build_provenance(
         "derived": derived,
         "derivation_note": derivation_note if derived else None,
         "served_from_cache": served_from_cache,
-        "retrieval": retrieval,
         "field_sources": None,
     }
