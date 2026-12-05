@@ -76,3 +76,33 @@ def test_era_2026_07_28_sem_initialize(cliente):
         r = cliente.post(MCP_PATH, json={"jsonrpc": "2.0", "id": i, "method": metodo, "params": {"_meta": meta}}, headers=cab)
         assert r.status_code == 200, r.text
     assert len(r.json()["result"]["tools"]) == 8
+
+
+@pytest.mark.parametrize(
+    "corpo",
+    [
+        {"jsonrpc": "2.0", "id": 24, "method": 123},  # a sonda do mcpscore: method numérico
+        {"id": 24, "method": "ping"},  # sem `jsonrpc`
+        [{"jsonrpc": "2.0", "id": 24, "method": "ping"}],  # array (lote, fora do MCP)
+    ],
+)
+def test_envelope_invalido_e_32600(cliente, corpo):
+    # JSON-RPC 2.0 §5.1: JSON legível que não é mensagem válida é Invalid Request (-32600). O SDK
+    # Python 2.3.0 responde -32602; `RecusaPedidoInvalido` corrige antes de o pedido chegar nele.
+    r = cliente.post(MCP_PATH, json=corpo, headers=CABECALHOS)
+    assert r.status_code == 400
+    assert r.json() == {
+        "jsonrpc": "2.0",
+        "id": None,
+        "error": {"code": -32600, "message": "Invalid Request: the body is not a valid JSON-RPC 2.0 message"},
+    }
+
+
+def test_json_ilegivel_segue_ao_sdk_com_32700(cliente):
+    r = cliente.post(MCP_PATH, content=b'{"jsonrpc": "2.0", "id": 1,', headers=CABECALHOS)
+    assert r.status_code == 400 and r.json()["error"]["code"] == -32700
+
+
+def test_pedido_valido_atravessa_o_involucro_intacto(cliente):
+    # O corpo lido pela validação é reentregue ao SDK byte a byte.
+    assert _rpc(cliente, "ping", id_=25) == {"jsonrpc": "2.0", "id": 25, "result": {}}

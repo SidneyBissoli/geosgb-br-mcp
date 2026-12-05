@@ -24,10 +24,13 @@ from __future__ import annotations
 import logging
 import os
 
+import pydantic_core
 from mcp.server.transport_security import TransportSecuritySettings
-from starlette.applications import Starlette
+from mcp_types import jsonrpc_message_adapter
+from pydantic import ValidationError
 from starlette.requests import Request
 from starlette.responses import JSONResponse
+from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
 from . import __version__
 from .server import mcp
@@ -40,14 +43,88 @@ async def healthz(_request: Request) -> JSONResponse:
     return JSONResponse({"status": "ok", "server": mcp.name, "version": __version__})
 
 
-def create_app() -> Starlette:
+INVALID_REQUEST = -32600
+_ILEGIVEL = object()  # sentinela: corpo que não é JSON (o SDK responde -32700)
+
+
+class RecusaPedidoInvalido:
+    """Recusa com -32600 (Invalid Request) o JSON que não é mensagem JSON-RPC válida.
+
+    O SDK Python (`mcp` 2.3.0, `streamable_http.py`) devolve -32602 (Invalid params) quando o
+    corpo é JSON bem formado mas o envelope não valida — `method` numérico, `jsonrpc` ausente,
+    um array. A JSON-RPC 2.0 (§5.1) dá -32600 a esse caso; o `mcpscore` reprova
+    (`transport_invalid_request_error_code`, medido no hospedado em 2026-12-05: 193/195). Os
+    irmãos em TypeScript respondem -32600 pelo SDK deles.
+
+    Por isso o envelope é validado AQUI, antes de o SDK ver o pedido, com o mesmo adaptador
+    que ele usa (`jsonrpc_message_adapter`): o que passa segue intacto (o corpo é reentregue
+    byte a byte); JSON ilegível também segue, e o SDK responde -32700, que já está certo.
+    Quando o SDK passar a responder -32600, este invólucro vira redundante, não errado.
+    """
+
+    def __init__(self, app: ASGIApp, path: str) -> None:
+        self.app = app
+        self.path = path
+
+    async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
+        if scope["type"] != "http" or scope["method"] != "POST" or scope["path"].rstrip("/") != self.path:
+            await self.app(scope, receive, send)
+            return
+
+        partes: list[bytes] = []
+        while True:
+            msg = await receive()
+            if msg["type"] != "http.request":  # desconexão antes do corpo inteiro
+                await self.app(scope, receive, send)
+                return
+            partes.append(msg.get("body", b""))
+            if not msg.get("more_body", False):
+                break
+        corpo = b"".join(partes)
+
+        try:
+            bruto = pydantic_core.from_json(corpo)
+        except ValueError:
+            bruto = _ILEGIVEL
+        if bruto is not _ILEGIVEL:
+            try:
+                jsonrpc_message_adapter.validate_python(bruto, by_name=False)
+            except ValidationError:
+                resposta = JSONResponse(
+                    {
+                        "jsonrpc": "2.0",
+                        "id": None,
+                        "error": {
+                            "code": INVALID_REQUEST,
+                            "message": "Invalid Request: the body is not a valid JSON-RPC 2.0 message",
+                        },
+                    },
+                    status_code=400,
+                )
+                await resposta(scope, receive, send)
+                return
+
+        entregue = False
+
+        async def reentrega() -> Message:
+            nonlocal entregue
+            if not entregue:
+                entregue = True
+                return {"type": "http.request", "body": corpo, "more_body": False}
+            return await receive()
+
+        await self.app(scope, reentrega, send)
+
+
+def create_app() -> ASGIApp:
     """O app ASGI do contêiner (também usado pelos testes, sem subir porta)."""
-    return mcp.streamable_http_app(
+    app = mcp.streamable_http_app(
         streamable_http_path=MCP_PATH,
         stateless_http=True,
         json_response=True,
         transport_security=TransportSecuritySettings(enable_dns_rebinding_protection=False),
     )
+    return RecusaPedidoInvalido(app, MCP_PATH)
 
 
 def _log_de_obtencao() -> None:
