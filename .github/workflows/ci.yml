@@ -13,6 +13,13 @@ on:
   push:
     branches: [master]
   pull_request:
+  # Semanal (05/12/2026): o `mcp>=2,<3` não tem pino nem lock, e a suíte tem o sentinela do SDK
+  # (tests/test_sdk_sentinela.py), que reprova quando o SDK conserta o que o invólucro HTTP
+  # contorna. Sem push no repositório, a versão nova do SDK só seria vista no próximo commit;
+  # agendado, o run vermelho no master chega ao painel do portfólio na mesma semana.
+  schedule:
+    - cron: "47 13 * * 1"
+  workflow_dispatch:
 
 jobs:
   test:
