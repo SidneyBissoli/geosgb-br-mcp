@@ -33,6 +33,6 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - uses: astral-sh/setup-uv@v10.4.0
+      - uses: astral-sh/setup-uv@v10.4.2
       - name: Auditar o endpoint em produção
         run: uvx mcpscore --fail-under 100 https://geosgb.sidneybissoli.com/mcp
