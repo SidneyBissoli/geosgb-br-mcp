@@ -289,7 +289,7 @@ def test_outcrop_result_tipa_as_features():
     assert magro.registered_at is None and magro.coordinates is None
     resultado = OutcropSearchResult(
         count=1, total_count=1, offset=0, features=[_so_nulos(OutcropSummary, id=1)],
-        provenance=build_provenance("afloramentos", "UF = 'MG'"), attribution=[],
+        note=None, provenance=build_provenance("afloramentos", "UF = 'MG'"), attribution=[],
     )
     assert isinstance(resultado.features[0], OutcropSummary)
     with pytest.raises(ValidationError, match="features"):

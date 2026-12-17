@@ -1,7 +1,7 @@
 {
   "identifier": "sidneybissoli-geosgb-br-mcp",
   "name": "GeoSGB — Serviço Geológico do Brasil",
-  "version": "0.11.0",
+  "version": "0.11.1",
   "icon": "⛏️",
   "description": "Servidor MCP dos dados geológicos do Brasil a partir do GeoSGB, o geoportal do Serviço Geológico do Brasil (SGB/CPRM): ocorrências minerais, terras raras, afloramentos e unidades litoestratigráficas. Brazil's geological data for your AI assistant: mineral occurrences, rare earths, outcrops and lithostratigraphic units from the Geological Survey of Brazil, with the source on every answer. Hosted on Cloudflare (Streamable HTTP, no auth) or local stdio via PyPI (uvx geosgb-mcp).",
   "author": "Sidney da Silva Pereira Bissoli",
@@ -345,7 +345,7 @@
     {
       "name": "get_geological_outcrops",
       "title": "Listar afloramentos geológicos",
-      "description": "Lista afloramentos geológicos (pontos de observação de rocha em campo) do\nbanco de dados do Serviço Geológico do Brasil — camada \"Afloramentos\ngeológicos\", 360.042 pontos em 3.540 municípios. Não são\nocorrências minerais: para essas, use search_mineral_occurrences.\n\nFiltro OBRIGATÓRIO, um dos dois:\n- uf + municipality juntos (município por igualdade exata, com a grafia\n  da fonte: \"Santa Bárbara\" acha 1.333 pontos; \"Santa Barbara\" acha zero);\n- bbox de até 1 grau quadrado (os quatro cantos, em graus WGS84).\nSem filtro, só uf, só municipality ou bbox acima do teto: recusado antes\nde ir à fonte. uf e municipality podem combinar com o bbox.\n\nCada afloramento traz id, toponímia, tipo, rochas, UF, município, projeto,\ndata de cadastro (YYYY-MM-DD) e coordenadas.\n\nCusto: a fonte não pagina — a busca\nbaixa tudo que casa (8 campos + coordenadas) e corta no cliente. Santa\nBárbara/MG: 1.333 pontos, 0,5 MB, ~0,8 s; o maior município (São Félix\ndo Xingu/PA): 3.000 pontos, 1,2 MB, ~1,8 s; bbox de 1°×1° na região mais\ndensa (Quadrilátero Ferrífero, MG): 8.572 pontos, 3,0 MB, ~3,5 s.",
+      "description": "Lista afloramentos geológicos (pontos de observação de rocha em campo) do\nbanco de dados do Serviço Geológico do Brasil — camada \"Afloramentos\ngeológicos\", 360.042 pontos em 3.540 municípios. Não são\nocorrências minerais: para essas, use search_mineral_occurrences.\n\nFiltro OBRIGATÓRIO, um dos dois:\n- uf + municipality juntos (o nome inteiro do município, sem olhar\n  maiúsculas, com o acento da fonte: \"santa bárbara\" acha 1.333 pontos;\n  \"Santa Barbara\" acha zero, e a resposta avisa em `note`);\n- bbox de até 1 grau quadrado (os quatro cantos, em graus WGS84).\nSem filtro, só uf, só municipality ou bbox acima do teto: recusado antes\nde ir à fonte. uf e municipality podem combinar com o bbox.\n\nCada afloramento traz id, toponímia, tipo, rochas, UF, município, projeto,\ndata de cadastro (YYYY-MM-DD) e coordenadas.\n\nCusto: a fonte não pagina — a busca\nbaixa tudo que casa (8 campos + coordenadas) e corta no cliente. Santa\nBárbara/MG: 1.333 pontos, 0,5 MB, ~0,8 s; o maior município (São Félix\ndo Xingu/PA): 3.000 pontos, 1,2 MB, ~1,8 s; bbox de 1°×1° na região mais\ndensa (Quadrilátero Ferrífero, MG): 8.572 pontos, 3,0 MB, ~3,5 s.",
       "inputSchema": {
         "additionalProperties": false,
         "properties": {
@@ -401,7 +401,7 @@
               }
             ],
             "default": null,
-            "description": "Município exatamente como a fonte grava (igualdade, sensível a caixa e acento: \"Santa Bárbara\" acha 1.333 pontos, \"Santa Barbara\" zero). Vem junto com uf",
+            "description": "Nome inteiro do município, sem olhar maiúsculas, com o acento da fonte (\"santa bárbara\" acha 1.333 pontos, \"Santa Barbara\" zero, com nota). Vem junto com uf",
             "title": "Municipality"
           },
           "bbox_xmin": {
