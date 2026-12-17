@@ -41,7 +41,7 @@
               }
             ],
             "default": null,
-            "description": "Substância mineral, com a grafia da fonte (ex.: \"Ouro\", \"Lítio\", \"Nióbio\", \"Terras raras\"). Casa por LIKE sensível a caixa e acento: sem o acento, zero achados. list_mineral_substances devolve as grafias",
+            "description": "Substância mineral (ex.: \"Ouro\", \"Lítio\", \"Nióbio\", \"Terras raras\"). Casa por trecho sem olhar maiúsculas, mas com o acento da fonte: sem o acento, zero achados (a resposta avisa em note). list_mineral_substances devolve as grafias",
             "title": "Substance"
           },
           "uf": {
@@ -96,7 +96,7 @@
               }
             ],
             "default": null,
-            "description": "Município, com a grafia da fonte (LIKE sensível a caixa e acento)",
+            "description": "Município, com o acento da fonte (casa por trecho, sem olhar maiúsculas)",
             "title": "Municipality"
           },
           "economic_status": {

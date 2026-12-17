@@ -359,7 +359,7 @@ CASOS: list[Caso] = [
          "features.0.coordinates": {"lon": -46.8261, "lat": -19.9153},
          "features.0.municipality": "Tapira",
          # Proveniência: a WHERE e o envelope que de fato foram ao portal.
-         "provenance.dimension_key": {"where": "SUBSTANCIAS LIKE '%Terras raras%' AND UF = 'MG'",
+         "provenance.dimension_key": {"where": "UPPER(SUBSTANCIAS) LIKE '%TERRAS RARAS%' AND UF = 'MG'",
                                       "geometry": "-47.5,-20.5,-46.0,-19.0"}},
     ),
     Caso(

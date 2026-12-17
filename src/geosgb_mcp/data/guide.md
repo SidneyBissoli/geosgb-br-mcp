@@ -36,10 +36,12 @@ responde geoquímica.
 
 - **`uf`**: a sigla em maiúsculas, uma das 27 (`"MG"`, não `"mg"` nem
   `"Minas"`). O esquema publica a lista e recusa qualquer outra coisa.
-- **`substance`** (ocorrências): casa por `LIKE`, **sensível a caixa e acento**.
-  "Nióbio" casa 564 registros; sem acento, zero. "Cério" casa 25; sem acento,
-  zero. Use a grafia da fonte: "Ouro", "Lítio", "Nióbio", "Terras raras".
-- **`municipality`**: em ocorrências, `LIKE` sensível a caixa e acento; em
+- **`substance`** (ocorrências): casa por trecho **sem olhar maiúsculas**
+  (em minúsculas ou maiúsculas, Ouro acha os mesmos 1.073 registros no PA), mas
+  **com o acento da fonte**:
+  "Nióbio" casa 564 registros; sem acento, zero, e a resposta avisa em `note`.
+  Grafias da fonte: "Ouro", "Lítio", "Nióbio", "Terras raras".
+- **`municipality`**: em ocorrências, trecho sem olhar maiúsculas, com acento; em
   afloramentos, **igualdade exata** ("Santa Bárbara" acha 1.333 pontos; sem
   acento, zero).
 - **`economic_status`**: exatamente "Mina", "Garimpo", "Indeterminado" ou
