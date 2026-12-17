@@ -11,7 +11,7 @@ Este servidor expõe tools para consultar:
   agregadas por unidade (desde 0.7.0)
 """
 
-from typing import Annotated
+from typing import Annotated, Any
 
 from mcp.server.mcpserver import MCPServer
 from mcp.server.mcpserver.exceptions import ToolError
@@ -19,8 +19,6 @@ from mcp_types import CallToolResult, ToolAnnotations
 from pydantic import Field
 
 from . import deep_research, protocol
-from .envelope import deep_research_result, provenance_result
-
 from .constants import (
     DEFAULT_LIMIT,
     LITHOLOGY_BBOX_MAX_DEG2,
@@ -29,6 +27,7 @@ from .constants import (
     OUTCROP_BBOX_MAX_DEG2,
     UF,
 )
+from .envelope import deep_research_result, provenance_result
 from .models import (
     FetchDocument,
     LithologySearchResult,
@@ -46,12 +45,12 @@ from .models import (
 INSTRUCTIONS = (
     "Ocorrências minerais, afloramentos geológicos e unidades litoestratigráficas "
     "do Brasil a partir do GeoSGB, o geoportal do Serviço Geológico do Brasil "
-    "(SGB/CPRM): a camada \"Ocorrências minerais\" (36.484 registros), "
+    '(SGB/CPRM): a camada "Ocorrências minerais" (36.484 registros), '
     "com substâncias, status econômico, rochas hospedeiras, província, UF, município "
-    "e coordenadas; a camada \"Afloramentos geológicos\" (360.042 pontos), "
+    'e coordenadas; a camada "Afloramentos geológicos" (360.042 pontos), '
     "com toponímia, tipo de afloramento, rochas, município, UF, projeto, "
-    "data de cadastro e coordenadas; e a camada \"Unidades litoestratigráficas - "
-    "1:1.000.000 [2004]\" (46.712 polígonos), com sigla, nome, hierarquia, unidade-pai, "
+    'data de cadastro e coordenadas; e a camada "Unidades litoestratigráficas - '
+    '1:1.000.000 [2004]" (46.712 polígonos), com sigla, nome, hierarquia, unidade-pai, '
     "litotipos, idade mínima e máxima em milhões de anos e éon/era/sistema/época. "
     "Qual tool para qual pergunta: search_mineral_occurrences filtra por substância, "
     "UF, município, status econômico e/ou retângulo geográfico (bbox em WGS84); "
@@ -66,21 +65,21 @@ INSTRUCTIONS = (
     "get_geological_outcrops lista afloramentos (pontos de observação de rocha "
     "em campo, não ocorrências minerais) e EXIGE filtro: uf + municipality juntos, "
     "ou um bbox de até 1 grau quadrado — sem isso recusa antes de ir à fonte; "
-    "get_lithology_by_area responde \"que unidades geológicas há neste recorte\" ou "
-    "\"que unidade está sob este ponto\" com o mapa geológico 1:1.000.000 de 2004: "
+    'get_lithology_by_area responde "que unidades geológicas há neste recorte" ou '
+    '"que unidade está sob este ponto" com o mapa geológico 1:1.000.000 de 2004: '
     "EXIGE um bbox de até 25 graus quadrados OU um ponto (lon + lat), nunca os dois, "
     "e devolve UNIDADES (não polígonos, sem geometria), agregadas no cliente por sigla, "
     "cada uma com polygon_count e area_deg2 — atenção: area_deg2 é a soma da área dos "
     "polígonos INTEIROS que tocam o recorte, em graus quadrados, não a área dentro "
     "dele, e provenance.derived é true nessa tool. "
-    "Como preencher: uf é a sigla em MAIÚSCULAS (\"MG\", não \"mg\" nem \"Minas\"); "
-    "economic_status aceita exatamente \"Mina\", \"Garimpo\", \"Indeterminado\" ou "
-    "\"Não explotado\" (não existe "
-    "\"Ocorrência\"); em search_mineral_occurrences, substance e municipality "
-    "casam por LIKE sensível a caixa e acento — use a grafia da fonte (\"Nióbio\", "
-    "não \"Niobio\"; \"Terras raras\"), que list_mineral_substances devolve; em "
+    'Como preencher: uf é a sigla em MAIÚSCULAS ("MG", não "mg" nem "Minas"); '
+    'economic_status aceita exatamente "Mina", "Garimpo", "Indeterminado" ou '
+    '"Não explotado" (não existe '
+    '"Ocorrência"); em search_mineral_occurrences, substance e municipality '
+    'casam por LIKE sensível a caixa e acento — use a grafia da fonte ("Nióbio", '
+    'não "Niobio"; "Terras raras"), que list_mineral_substances devolve; em '
     "get_geological_outcrops, municipality é IGUALDADE exata com a grafia da fonte "
-    "(\"Santa Bárbara\" acha 1.333 pontos; \"Santa Barbara\" acha zero). "
+    '("Santa Bárbara" acha 1.333 pontos; "Santa Barbara" acha zero). '
     "Custo: o portal não pagina, então toda busca baixa tudo o que casa e corta "
     "no cliente — uma UF inteira de ocorrências (MG, 7.562 registros) leva ~4 s; "
     "filtre por substância ou bbox quando puder. Em afloramentos o maior município "
@@ -101,7 +100,7 @@ INSTRUCTIONS = (
     "número de ocorrências de cada uma). "
     "Toda resposta traz um bloco provenance (URL da camada, WHERE efetiva, "
     "instante da extração em UTC), repetido em _meta e num rodapé de texto; ao "
-    "citar, use \"Fonte: Serviço Geológico do Brasil (SGB/CPRM) — GeoSGB\". "
+    'citar, use "Fonte: Serviço Geológico do Brasil (SGB/CPRM) — GeoSGB". '
     "Não use este servidor para geoquímica (a camada de sedimento de corrente não "
     "publica resultados analíticos), nem para dados fora do Brasil."
 )
@@ -113,26 +112,78 @@ mcp = MCPServer("geosgb", instructions=INSTRUCTIONS, **protocol.identity())
 # (protocol.py; achados do mcpscore de 2026-12-03).
 protocol.install(mcp)
 
+
+def _espelhar_titulo_nas_anotacoes(servidor: MCPServer) -> None:
+    """Make every tool registered afterwards publish its title in annotations.title too.
+
+    The Claude Connectors Directory reads a tool's display title only from
+    ``annotations.title`` (directory policy, item 5E) and lists a tool that has
+    just ``title`` as "Missing title annotation". Wrapping ``servidor.tool``
+    keeps one source per tool, so the two never diverge. Same design as
+    ``espelharTituloNasAnotacoes`` in ``@sbissoli/mcp-surface/anotacoes`` (the
+    TypeScript servers' shared piece); this server is Python and cannot import it.
+    """
+    registrar = servidor.tool
+
+    def tool(
+        *args: Any,
+        title: str | None = None,
+        annotations: ToolAnnotations | None = None,
+        **kwargs: Any,
+    ):
+        if title is not None:
+            annotations = (annotations or ToolAnnotations()).model_copy(
+                update={"title": title}
+            )
+        return registrar(*args, title=title, annotations=annotations, **kwargs)
+
+    servidor.tool = tool  # type: ignore[method-assign]
+
+
+# Before any `@mcp.tool(...)`: a tool registered earlier would be missed
+# (tests/test_surface.py checks every listed tool).
+_espelhar_titulo_nas_anotacoes(mcp)
+
 # Toda tool é leitura pura: nada muda em lado nenhum, repetir dá o mesmo
 # resultado (a menos que a fonte mude). `openWorldHint` diz se a tool vai a um
 # sistema externo (o portal) — `search` lê só a referência do pacote.
 LEITURA_DA_FONTE = ToolAnnotations(
-    read_only_hint=True, destructive_hint=False, idempotent_hint=True, open_world_hint=True
+    read_only_hint=True,
+    destructive_hint=False,
+    idempotent_hint=True,
+    open_world_hint=True,
 )
 LEITURA_OFFLINE = ToolAnnotations(
-    read_only_hint=True, destructive_hint=False, idempotent_hint=True, open_world_hint=False
+    read_only_hint=True,
+    destructive_hint=False,
+    idempotent_hint=True,
+    open_world_hint=False,
 )
 
 # Descrições de parâmetro publicadas no `inputSchema` (desde 0.8.0; antes
 # viviam só no bloco Args da docstring, que o SDK não leva ao esquema).
 _BBOX = "Os quatro cantos vêm juntos ou nenhum; incompleto, invertido ou fora do globo é recusado."
-BboxXmin = Annotated[float | None, Field(description=f"Longitude mínima (oeste) do retângulo, graus WGS84. {_BBOX}")]
-BboxYmin = Annotated[float | None, Field(description=f"Latitude mínima (sul) do retângulo, graus WGS84. {_BBOX}")]
-BboxXmax = Annotated[float | None, Field(description=f"Longitude máxima (leste) do retângulo, graus WGS84. {_BBOX}")]
-BboxYmax = Annotated[float | None, Field(description=f"Latitude máxima (norte) do retângulo, graus WGS84. {_BBOX}")]
+BboxXmin = Annotated[
+    float | None,
+    Field(description=f"Longitude mínima (oeste) do retângulo, graus WGS84. {_BBOX}"),
+]
+BboxYmin = Annotated[
+    float | None,
+    Field(description=f"Latitude mínima (sul) do retângulo, graus WGS84. {_BBOX}"),
+]
+BboxXmax = Annotated[
+    float | None,
+    Field(description=f"Longitude máxima (leste) do retângulo, graus WGS84. {_BBOX}"),
+]
+BboxYmax = Annotated[
+    float | None,
+    Field(description=f"Latitude máxima (norte) do retângulo, graus WGS84. {_BBOX}"),
+]
 UfParam = Annotated[
     UF | None,
-    Field(description='Sigla da unidade da federação, em maiúsculas (ex.: "MG", "GO", "BA", "PA")'),
+    Field(
+        description='Sigla da unidade da federação, em maiúsculas (ex.: "MG", "GO", "BA", "PA")'
+    ),
 ]
 Limit = Annotated[
     int,
@@ -145,7 +196,11 @@ Limit = Annotated[
     ),
 ]
 Offset = Annotated[
-    int, Field(ge=0, description="Quantos itens pular antes do primeiro devolvido (paginação no cliente)")
+    int,
+    Field(
+        ge=0,
+        description="Quantos itens pular antes do primeiro devolvido (paginação no cliente)",
+    ),
 ]
 
 # Contrato de saída: cada tool anota o retorno com um modelo de models.py.
@@ -166,7 +221,12 @@ def _bbox(
     a recusa é na borda, com o que faltou ou o que está invertido, antes de
     qualquer ida à fonte.
     """
-    cantos = {"bbox_xmin": xmin, "bbox_ymin": ymin, "bbox_xmax": xmax, "bbox_ymax": ymax}
+    cantos = {
+        "bbox_xmin": xmin,
+        "bbox_ymin": ymin,
+        "bbox_xmax": xmax,
+        "bbox_ymax": ymax,
+    }
     faltam = [nome for nome, valor in cantos.items() if valor is None]
     if len(faltam) == 4:
         return None
@@ -175,12 +235,16 @@ def _bbox(
             f"bbox incompleto: faltou {', '.join(faltam)} — informe os quatro cantos "
             "(bbox_xmin, bbox_ymin, bbox_xmax, bbox_ymax) ou nenhum"
         )
-    assert xmin is not None and ymin is not None and xmax is not None and ymax is not None
+    assert (
+        xmin is not None and ymin is not None and xmax is not None and ymax is not None
+    )
     fora = [
         f"{nome}={valor}"
         for nome, valor, teto in (
-            ("bbox_xmin", xmin, 180), ("bbox_xmax", xmax, 180),
-            ("bbox_ymin", ymin, 90), ("bbox_ymax", ymax, 90),
+            ("bbox_xmin", xmin, 180),
+            ("bbox_xmax", xmax, 180),
+            ("bbox_ymin", ymin, 90),
+            ("bbox_ymax", ymax, 90),
         )
         if not -teto <= valor <= teto
     ]
@@ -260,7 +324,9 @@ async def search_mineral_occurrences(
     uf: UfParam = None,
     municipality: Annotated[
         str | None,
-        Field(description="Município, com a grafia da fonte (LIKE sensível a caixa e acento)"),
+        Field(
+            description="Município, com a grafia da fonte (LIKE sensível a caixa e acento)"
+        ),
     ] = None,
     economic_status: Annotated[
         str | None,
@@ -366,7 +432,9 @@ async def search_rare_earth_occurrences(
 async def get_occurrence_details(
     occurrence_id: Annotated[
         int,
-        Field(description="ID da ocorrência mineral (o campo id das buscas de ocorrência)"),
+        Field(
+            description="ID da ocorrência mineral (o campo id das buscas de ocorrência)"
+        ),
     ],
 ) -> Annotated[CallToolResult, OccurrenceDetails]:
     """
@@ -451,7 +519,9 @@ async def get_geological_outcrops(
     bbox = _bbox(bbox_xmin, bbox_ymin, bbox_xmax, bbox_ymax)
     if bbox is None:
         if not (uf and municipality):
-            faltou = "municipality" if uf else "uf" if municipality else "uf e municipality"
+            faltou = (
+                "municipality" if uf else "uf" if municipality else "uf e municipality"
+            )
             raise ToolError(
                 "get_geological_outcrops exige filtro: a camada tem 360.042 pontos e a "
                 f"fonte não pagina. Informe uf E municipality (faltou {faltou}) ou um "
@@ -479,11 +549,15 @@ async def get_lithology_by_area(
     bbox_ymax: BboxYmax = None,
     lon: Annotated[
         float | None,
-        Field(description="Longitude do ponto, graus WGS84; vem junto com lat, e nunca com um bbox"),
+        Field(
+            description="Longitude do ponto, graus WGS84; vem junto com lat, e nunca com um bbox"
+        ),
     ] = None,
     lat: Annotated[
         float | None,
-        Field(description="Latitude do ponto, graus WGS84; vem junto com lon, e nunca com um bbox"),
+        Field(
+            description="Latitude do ponto, graus WGS84; vem junto com lon, e nunca com um bbox"
+        ),
     ] = None,
     limit: Annotated[
         int,
@@ -495,7 +569,8 @@ async def get_lithology_by_area(
         ),
     ] = DEFAULT_LIMIT,
     offset: Annotated[
-        int, Field(ge=0, description="Quantas UNIDADES pular antes da primeira devolvida")
+        int,
+        Field(ge=0, description="Quantas UNIDADES pular antes da primeira devolvida"),
     ] = 0,
 ) -> Annotated[CallToolResult, LithologySearchResult]:
     """
@@ -551,10 +626,14 @@ async def get_lithology_by_area(
         )
     if bbox is not None:
         _bbox_area_max(
-            bbox, LITHOLOGY_BBOX_MAX_DEG2, alternativa="reduza o retângulo ou consulte por ponto (lon + lat)"
+            bbox,
+            LITHOLOGY_BBOX_MAX_DEG2,
+            alternativa="reduza o retângulo ou consulte por ponto (lon + lat)",
         )
 
-    return provenance_result(await _search(bbox=bbox, point=point, limit=limit, offset=offset))
+    return provenance_result(
+        await _search(bbox=bbox, point=point, limit=limit, offset=offset)
+    )
 
 
 # --- Contrato Deep Research (desde 0.8.0; deep_research.py) ---------------
@@ -584,7 +663,8 @@ async def search(
     resultados = deep_research.search(query)
     prov = deep_research.reference_provenance()
     return deep_research_result(
-        {"results": resultados}, {"provenance": prov, "attribution": [prov["source_url"]]}
+        {"results": resultados},
+        {"provenance": prov, "attribution": [prov["source_url"]]},
     )
 
 

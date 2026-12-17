@@ -21,15 +21,14 @@ from types import SimpleNamespace
 from typing import Any
 
 import pytest
-from mcp import Client
-from mcp.shared.exceptions import MCPError
-from mcp_types import DiscoverResult, ServerCapabilities
-from mcp_types.version import SUPPORTED_PROTOCOL_VERSIONS
-
 from geosgb_mcp import __version__, deep_research, protocol
 from geosgb_mcp import server as server_module
 from geosgb_mcp.constants import REE_SEARCH_TERMS
 from geosgb_mcp.envelope import META_ATTRIBUTION, META_PROVENANCE
+from mcp import Client
+from mcp.shared.exceptions import MCPError
+from mcp_types import DiscoverResult, ServerCapabilities
+from mcp_types.version import SUPPORTED_PROTOCOL_VERSIONS
 
 RAIZ = Path(__file__).resolve().parents[1]
 
@@ -51,6 +50,8 @@ async def test_toda_tool_tem_titulo_e_anotacoes_de_leitura():
         assert a is not None, f"{t.name}: sem anotações"
         assert a.read_only_hint is True and a.destructive_hint is False, t.name
         assert a.idempotent_hint is True, t.name
+        # O Claude Connectors Directory lê o título em annotations.title (política 5E).
+        assert a.title == t.title, f"{t.name}: annotations.title diferente do title"
         # Só `search` não toca a fonte: lê a referência do pacote.
         assert a.open_world_hint is (t.name != "search"), t.name
 
@@ -91,7 +92,11 @@ def _png_dimensoes(dados: bytes) -> tuple[int, int]:
 
 async def test_server_info_completo_e_versao_igual_a_do_pyproject():
     # Regex, não tomllib: o CI roda 3.10, e tomllib é 3.11+.
-    m = re.search(r'^version = "([^"]+)"', (RAIZ / "pyproject.toml").read_text(encoding="utf-8"), re.M)
+    m = re.search(
+        r'^version = "([^"]+)"',
+        (RAIZ / "pyproject.toml").read_text(encoding="utf-8"),
+        re.MULTILINE,
+    )
     assert m and __version__ == m.group(1)
     async with conectar() as cliente:
         info = cliente.server_info
@@ -127,7 +132,8 @@ async def test_nenhuma_lista_tem_segunda_pagina():
 
 
 @pytest.mark.parametrize(
-    "metodo", ["list_tools", "list_resources", "list_resource_templates", "list_prompts"]
+    "metodo",
+    ["list_tools", "list_resources", "list_resource_templates", "list_prompts"],
 )
 async def test_cursor_desconhecido_e_recusado_com_invalid_params(metodo: str):
     async with conectar() as cliente:
@@ -158,7 +164,9 @@ async def test_discover_anuncia_as_revisoes_legadas():
     resultado = await protocol.announce_all_versions(ctx, proximo)  # type: ignore[arg-type]
     assert set(resultado.supported_versions) == set(SUPPORTED_PROTOCOL_VERSIONS)
     assert "2025-11-25" in resultado.supported_versions
-    assert resultado.supported_versions == sorted(resultado.supported_versions, reverse=True)
+    assert resultado.supported_versions == sorted(
+        resultado.supported_versions, reverse=True
+    )
 
     outro = SimpleNamespace(method="tools/list")
     assert await protocol.announce_all_versions(outro, proximo) is original  # type: ignore[arg-type]
@@ -182,7 +190,11 @@ async def test_resources_guia_e_referencia():
         uris = {str(r.uri) for r in (await cliente.list_resources()).resources}
         assert uris == {"geosgb://guide", "geosgb://reference/substances"}
         guia = (await cliente.read_resource("geosgb://guide")).contents[0].text
-        ref = json.loads((await cliente.read_resource("geosgb://reference/substances")).contents[0].text)
+        ref = json.loads(
+            (await cliente.read_resource("geosgb://reference/substances"))
+            .contents[0]
+            .text
+        )
     assert guia.startswith("# Guia do geosgb-br-mcp")
     for nome in [t.name for t in server_module.mcp._tool_manager.list_tools()]:
         assert f"`{nome}`" in guia, f"guia não cita {nome}"
@@ -226,7 +238,9 @@ async def test_toda_substancia_citada_existe_na_referencia():
                 citadas.add(citacao)
                 if citacao != por_forma[forma]:
                     erradas.add(f"{citacao} (a fonte grava {por_forma[forma]})")
-    assert not erradas, f"substâncias citadas com grafia que a fonte não tem: {sorted(erradas)}"
+    assert not erradas, (
+        f"substâncias citadas com grafia que a fonte não tem: {sorted(erradas)}"
+    )
     assert {"Ouro", "Lítio", "Nióbio", "Terras raras"} <= citadas
 
 
@@ -274,7 +288,10 @@ async def test_fetch_de_substancia_e_provincia_e_offline_e_cita_a_consulta(monke
     async with conectar() as cliente:
         subst = await cliente.call_tool("fetch", {"id": "subst:Ouro"})
         prov = await cliente.call_tool("fetch", {"id": "prov:Borborema"})
-    for r, where in ((subst, "SUBSTANCIAS LIKE '%Ouro%'"), (prov, "PROVINCIA = 'Borborema'")):
+    for r, where in (
+        (subst, "SUBSTANCIAS LIKE '%Ouro%'"),
+        (prov, "PROVINCIA = 'Borborema'"),
+    ):
         assert not r.is_error, r.content[0].text
         doc = r.structured_content
         assert doc["provenance"]["dimension_key"]["where"] == where
@@ -324,11 +341,18 @@ async def test_meta_e_rodape_nas_tools_de_dado(monkeypatch):
     rodape = r.content[1].text
     linhas = rodape.split("\n")
     assert linhas[0] == "---"
-    assert linhas[1].startswith("Fonte: Serviço Geológico do Brasil (SGB/CPRM) — GeoSGB · ")
+    assert linhas[1].startswith(
+        "Fonte: Serviço Geológico do Brasil (SGB/CPRM) — GeoSGB · "
+    )
     assert prov["source_url"] in linhas[1]
-    assert re.search(r"extraído em \d{2}/\d{2}/\d{4} às \d{2}:\d{2} \(UTC\)$", linhas[1])
+    assert re.search(
+        r"extraído em \d{2}/\d{2}/\d{4} às \d{2}:\d{2} \(UTC\)$", linhas[1]
+    )
     assert linhas[2].startswith("Licença: Serviço Geológico do Brasil - SGB - CPRM")
-    assert linhas[-1] == "A referência completa desta informação pode ser solicitada nesta própria conversa."
+    assert (
+        linhas[-1]
+        == "A referência completa desta informação pode ser solicitada nesta própria conversa."
+    )
 
 
 async def test_deep_research_tem_um_bloco_de_texto_so():
