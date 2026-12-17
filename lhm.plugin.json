@@ -1,7 +1,7 @@
 {
   "identifier": "sidneybissoli-geosgb-br-mcp",
   "name": "GeoSGB — Serviço Geológico do Brasil",
-  "version": "0.11.1",
+  "version": "0.11.2",
   "icon": "⛏️",
   "description": "Servidor MCP dos dados geológicos do Brasil a partir do GeoSGB, o geoportal do Serviço Geológico do Brasil (SGB/CPRM): ocorrências minerais, terras raras, afloramentos e unidades litoestratigráficas. Brazil's geological data for your AI assistant: mineral occurrences, rare earths, outcrops and lithostratigraphic units from the Geological Survey of Brazil, with the source on every answer. Hosted on Cloudflare (Streamable HTTP, no auth) or local stdio via PyPI (uvx geosgb-mcp).",
   "author": "Sidney da Silva Pereira Bissoli",
@@ -334,7 +334,7 @@
     {
       "name": "list_mineral_substances",
       "title": "Listar substâncias minerais",
-      "description": "Lista todas as substâncias minerais cadastradas no banco de dados do SGB,\nem ordem alfabética.\n\nÚtil para descobrir quais minerais estão disponíveis para consulta — e a\ngrafia exata que `substance` em search_mineral_occurrences exige. A\nresource geosgb://reference/substances traz a mesma lista, com o número de\nocorrências de cada substância, sem ir à fonte.\n\nCusto: a fonte não agrega este campo, então a primeira chamada do processo\nbaixa a camada inteira (~20 s); as seguintes, por 24 h, saem\nde um cache em processo (< 50 ms). `provenance.served_from_cache` diz qual\nfoi e `provenance.retrieved_at` é sempre o instante da ida real à fonte.",
+      "description": "Lista todas as substâncias minerais cadastradas no banco de dados do SGB,\nem ordem alfabética.\n\nÚtil para descobrir quais minerais estão disponíveis para consulta, com\nos nomes como a fonte os grava. `substance` em search_mineral_occurrences\nnão exige essa grafia: casa por trecho, sem olhar maiúsculas nem acento. A\nresource geosgb://reference/substances traz a mesma lista, com o número de\nocorrências de cada substância, sem ir à fonte.\n\nCusto: a fonte não agrega este campo, então a primeira chamada do processo\nbaixa a camada inteira (~20 s); as seguintes, por 24 h, saem\nde um cache em processo (< 50 ms). `provenance.served_from_cache` diz qual\nfoi e `provenance.retrieved_at` é sempre o instante da ida real à fonte.",
       "inputSchema": {
         "additionalProperties": false,
         "properties": {},

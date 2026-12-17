@@ -38,7 +38,7 @@ Em linguagem natural, dentro do cliente MCP. O assistente escolhe a ferramenta e
 
 | Pergunta | O que o servidor faz |
 |---|---|
-| Quais substâncias minerais o SGB registra? | todas as substâncias da camada de ocorrências, com a grafia exata que a busca exige |
+| Quais substâncias minerais o SGB registra? | todas as substâncias da camada de ocorrências, com a grafia da fonte |
 | Onde há ocorrências de terras raras em Goiás? | busca de terras raras em GO: Catalão, Ouvidor, Nova Roma… |
 | Quais minerais ocorrem na região de Araxá (MG)? | ocorrências num retângulo em torno de Araxá: nióbio, fósforo, bário… |
 | Quais minas de ouro estão cadastradas em Minas Gerais? | substância "Ouro", UF "MG", status econômico "Mina" |
@@ -153,7 +153,7 @@ geosgb-mcp            # ou: python -m geosgb_mcp.server
 | `search_mineral_occurrences` | Ocorrências minerais por substância, UF, município, status econômico e/ou retângulo | nenhum |
 | `search_rare_earth_occurrences` | Busca pronta de terras raras por UF e/ou retângulo | nenhum |
 | `get_occurrence_details` | O registro completo de uma ocorrência: rochas, província, folha, projeto | o `id` |
-| `list_mineral_substances` | Todas as substâncias, com a grafia exata que a busca exige | — |
+| `list_mineral_substances` | Todas as substâncias, com a grafia da fonte | — |
 | `get_geological_outcrops` | Afloramentos: rocha descrita em campo, não minério | UF + município, ou retângulo de até 1 grau quadrado |
 | `get_lithology_by_area` | Unidades do mapa geológico 1:1.000.000 num retângulo ou sob um ponto | retângulo de até 25 graus quadrados, ou um ponto |
 | `search` / `fetch` | Contrato Deep Research do ChatGPT: acha substâncias e províncias minerais e lê um documento | — |

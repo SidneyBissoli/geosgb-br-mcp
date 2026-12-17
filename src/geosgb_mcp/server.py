@@ -460,8 +460,9 @@ async def list_mineral_substances() -> Annotated[CallToolResult, SubstanceList]:
     Lista todas as substâncias minerais cadastradas no banco de dados do SGB,
     em ordem alfabética.
 
-    Útil para descobrir quais minerais estão disponíveis para consulta — e a
-    grafia exata que `substance` em search_mineral_occurrences exige. A
+    Útil para descobrir quais minerais estão disponíveis para consulta, com
+    os nomes como a fonte os grava. `substance` em search_mineral_occurrences
+    não exige essa grafia: casa por trecho, sem olhar maiúsculas nem acento. A
     resource geosgb://reference/substances traz a mesma lista, com o número de
     ocorrências de cada substância, sem ir à fonte.
 
