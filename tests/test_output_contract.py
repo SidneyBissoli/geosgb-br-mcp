@@ -55,7 +55,6 @@ from geosgb_mcp.provenance import layer_url
 from geosgb_mcp.tools import lithology as lithology_module
 from geosgb_mcp.tools import occurrences as occurrences_module
 from geosgb_mcp.tools import outcrops as outcrops_module
-from geosgb_mcp.tools.occurrences import aviso_de_zero
 
 # ---------------------------------------------------------------------------
 # Fonte falsa (geoportal do SGB)
@@ -360,7 +359,7 @@ CASOS: list[Caso] = [
          "features.0.coordinates": {"lon": -46.8261, "lat": -19.9153},
          "features.0.municipality": "Tapira",
          # Proveniência: a WHERE e o envelope que de fato foram ao portal.
-         "provenance.dimension_key": {"where": "UPPER(SUBSTANCIAS) LIKE '%TERRAS RARAS%' AND UF = 'MG'",
+         "provenance.dimension_key": {"where": "UPPER(SUBSTANCIAS) LIKE '%T_RR_S R_R_S%' AND UF = 'MG'",
                                       "geometry": "-47.5,-20.5,-46.0,-19.0"}},
     ),
     Caso(
@@ -454,10 +453,9 @@ CASOS: list[Caso] = [
          "features.0.rocks": "Quartzito micáceo",
          # Epoch em ms convertido para data ISO.
          "features.0.registered_at": "1997-06-27",
-         # Município pelo NOME INTEIRO, sem olhar a caixa (substring pega vizinhos:
-         # 1.571 ≠ 1.333); a letra acentuada vira o curinga `_` (0.11.1).
-         "note": None,
-         "provenance.dimension_key": {"where": "UF = 'MG' AND UPPER(MUNICIPIO) LIKE 'SANTA B_RBARA'"}},
+         # Município pelo NOME INTEIRO, sem olhar maiúsculas nem acento (substring
+         # pega vizinhos: 1.571 ≠ 1.333); letra acentuável vira o curinga `_` (0.11.1).
+         "provenance.dimension_key": {"where": "UF = 'MG' AND UPPER(MUNICIPIO) LIKE 'S_NT_ B_RB_R_'"}},
         camada="afloramentos",
     ),
     Caso(
@@ -484,11 +482,10 @@ CASOS: list[Caso] = [
     Caso(
         "get_geological_outcrops",
         "magro",
-        "municipio sem acento: zero achado (features vazio, total_count zero), com nota",
+        "fonte sem achado: zero (features vazio, total_count zero)",
         OUTCROP_VAZIO,
         {"uf": "MG", "municipality": "Santa Barbara", "offset": 3},
-        {"count": 0, "total_count": 0, "offset": 3, "features": [],
-         "note": aviso_de_zero(0, "Santa Barbara")},
+        {"count": 0, "total_count": 0, "offset": 3, "features": []},
         camada="afloramentos",
     ),
     Caso(
@@ -1090,7 +1087,7 @@ async def test_afloramentos_exigem_filtro_antes_da_fonte(portal):
         )
         assert not combinado.is_error
         params = fonte.requisicoes[-1].url.params
-        assert params["where"] == "UF = 'MG' AND UPPER(MUNICIPIO) LIKE 'SANTA B_RBARA'"
+        assert params["where"] == "UF = 'MG' AND UPPER(MUNICIPIO) LIKE 'S_NT_ B_RB_R_'"
         assert params["geometry"] == "-44.5,-20.5,-43.5,-19.5"
         assert len(fonte.requisicoes) == 2
 
@@ -1100,11 +1097,11 @@ async def test_afloramentos_uma_ida_so_com_os_campos_da_resposta(portal):
     (constants.OUTCROP_FIELDS, sem `DESCRICAO`, que quase dobra a resposta),
     geometria pedida, sem `returnCountOnly` (dá 400 nesta camada com
     geometria) e `total_count` igual ao que a query devolveu. Município pelo
-    nome inteiro sem olhar a caixa, com aspas escapadas."""
+    nome inteiro sem olhar maiúsculas nem acento (aspas: test_filtro_texto)."""
     fonte = portal(OUTCROP_CHEIO)
     async with conectar() as cliente:
         resultado = await cliente.call_tool(
-            "get_geological_outcrops", {"uf": "MG", "municipality": "Santana d'Água", "limit": 1}
+            "get_geological_outcrops", {"uf": "MG", "municipality": "santa barbara", "limit": 1}
         )
     assert not resultado.is_error, resultado.content[0].text
     assert len(fonte.requisicoes) == 1
@@ -1112,7 +1109,7 @@ async def test_afloramentos_uma_ida_so_com_os_campos_da_resposta(portal):
     assert params["outFields"] == ",".join(OUTCROP_FIELDS)
     assert "DESCRICAO" not in OUTCROP_FIELDS
     assert params["returnGeometry"] == "true" and "returnCountOnly" not in params
-    assert params["where"] == "UF = 'MG' AND UPPER(MUNICIPIO) LIKE 'SANTANA D''_GUA'"
+    assert params["where"] == "UF = 'MG' AND UPPER(MUNICIPIO) LIKE 'S_NT_ B_RB_R_'"
     assert resultado.structured_content["total_count"] == len(OUTCROP_CHEIO.features)
     assert resultado.structured_content["count"] == 1
 

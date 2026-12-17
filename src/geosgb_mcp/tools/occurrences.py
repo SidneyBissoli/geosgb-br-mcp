@@ -20,57 +20,19 @@ from ..constants import (
     SUBSTANCES_CACHE_TTL,
 )
 from ..provenance import build_provenance, now_utc_iso
+from .texto import casa_trecho, grafias_da_fonte, nota_do_refino, where_grafias, where_trecho
 
 
-def like_sem_caixa(coluna: str, termo: str) -> str:
-    """WHERE que casa `termo` dentro de `coluna` sem olhar a caixa.
-
-    O LIKE do portal diferencia caixa: "ouro" achava zero e "Ouro" 1.073 no
-    PA (medido em 2026-12-17), e o zero voltava como resposta válida. UPPER
-    dos dois lados resolve a caixa; mas o UPPER da fonte não casa letra
-    acentuada ("NIÓBIO" e "NIóBIO" acham zero), então cada caractere fora do
-    ASCII vira o curinga `_` de um caractere ("NI_BIO" acha os 564 de
-    "Nióbio"). Termo SEM o acento que a fonte grafa ("Niobio") segue sem
-    casar: a resposta avisa (ver `aviso_de_zero`).
-    """
-    return f"UPPER({coluna}) LIKE '%{_padrao_sem_caixa(termo)}%'"
-
-
-def igual_sem_caixa(coluna: str, termo: str) -> str:
-    """WHERE que casa `coluna` IGUAL a `termo` sem olhar a caixa.
-
-    Mesmo padrão de `like_sem_caixa`, sem os `%`: casa o nome inteiro, não
-    vizinhos por substring ("Santa Bárbara" não pega "Santa Bárbara do
-    Leste"). Medido na fonte em 2026-12-17: `MUNICIPIO = 'Belo Horizonte'`
-    acha 6 afloramentos e `MUNICIPIO = 'belo horizonte'` zero, devolvido como
-    resposta válida; `UPPER(MUNICIPIO) LIKE 'SANTA B_RBARA'` acha os mesmos
-    1.403 da igualdade exata.
-    """
-    return f"UPPER({coluna}) LIKE '{_padrao_sem_caixa(termo)}'"
-
-
-def _padrao_sem_caixa(termo: str) -> str:
-    """Termo em maiúsculas, `_` no lugar de cada letra fora do ASCII e aspa
-    simples escapada: o miolo comum dos dois filtros acima."""
-    padrao = "".join(c if c.isascii() else "_" for c in termo.upper())
-    return padrao.replace(chr(39), chr(39) * 2)
-
-
-def aviso_de_zero(total: int, *termos: str | None) -> str | None:
-    """Nota para o zero que pode ser só grafia: termo de texto todo ASCII.
-
-    O filtro já ignora a caixa; o que ainda zera em silêncio é o acento que o
-    termo não trouxe. Com acento no termo, ou sem termo de texto, o zero é da
-    fonte e não leva nota.
-    """
-    if total or not any(t and t.isascii() for t in termos):
-        return None
-    return (
-        "Nenhuma ocorrência com este filtro. Se a palavra leva acento na fonte, o zero "
-        "pode ser só a grafia: o filtro ignora maiúsculas, não o acento "
-        '("Nióbio", não "Niobio"; "Santa Bárbara"). list_mineral_substances devolve '
-        "as grafias das substâncias."
-    )
+def _where_substancia(substance: str) -> str:
+    """WHERE da substância: exata pelas grafias da fonte quando a lista de substâncias já está
+    em memória (list_mineral_substances, válida por um dia), larga com curinga quando não está.
+    Não baixa a lista só para isso: a ida custa ~20 s. O refino no cliente dá o mesmo resultado
+    pelos dois caminhos; a exata só baixa menos."""
+    if _substances_cache.valid():
+        grafias = grafias_da_fonte(substance, _substances_cache.substances or [])
+        if grafias:
+            return where_grafias("SUBSTANCIAS", grafias)
+    return where_trecho("SUBSTANCIAS", substance)
 
 
 def ordenar_por_id(features: list[dict], campo: str) -> list[dict]:
@@ -122,13 +84,13 @@ async def search_mineral_occurrences(
     conditions = []
 
     if substance:
-        conditions.append(like_sem_caixa("SUBSTANCIAS", substance))
+        conditions.append(_where_substancia(substance))
 
     if uf:
         conditions.append(f"UF = '{uf.upper()}'")
 
     if municipality:
-        conditions.append(like_sem_caixa("MUNICIPIO", municipality))
+        conditions.append(where_trecho("MUNICIPIO", municipality))
 
     if economic_status:
         status_escaped = economic_status.replace("'", "''")
@@ -148,12 +110,24 @@ async def search_mineral_occurrences(
             return_geometry=include_geometry,
             geometry=bbox,
         )
+        # Refino do texto sem caixa nem acento (texto.py): o curinga da WHERE
+        # deixa passar vizinhos, e só fica o que casa o termo pedido.
+        na_fonte = result.get("features", [])
+        features = [
+            f
+            for f in na_fonte
+            if (not substance or casa_trecho(f.get("attributes", {}).get("SUBSTANCIAS"), substance))
+            and (not municipality or casa_trecho(f.get("attributes", {}).get("MUNICIPIO"), municipality))
+        ]
+        nota = nota_do_refino(len(na_fonte), len(features))
         # Instante real da extração: logo após a resposta do portal.
-        provenance = build_provenance("ocorrencias", where_clause, bbox)
+        provenance = build_provenance(
+            "ocorrencias", where_clause, bbox, derived=nota is not None, derivation_note=nota
+        )
 
         # Ordem por id antes do corte: a fonte não pagina nem ordena, e a página
         # `offset` de uma chamada só continua a da anterior se a ordem for nossa.
-        features = ordenar_por_id(result.get("features", []), "ID_OCORRENCIA")
+        features = ordenar_por_id(features, "ID_OCORRENCIA")
         total_count = len(features)
 
         # Aplicar offset e limit no cliente (API não suporta paginação)
@@ -188,7 +162,6 @@ async def search_mineral_occurrences(
             "total_count": total_count,
             "offset": offset,
             "features": occurrences,
-            "note": aviso_de_zero(total_count, substance, municipality),
             "provenance": provenance,
             "attribution": [provenance["source_url"]],
         }
