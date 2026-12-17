@@ -37,9 +37,18 @@ def _ocorrencias_ouro_mg(s: Json, _t: str) -> None:
     assert s["features"][0]["id"] == 8148
     todos(s["features"], lambda f: f["uf"] == "MG" and "Ouro" in f["substance"], "ouro em MG")
     todos(s["features"], lambda f: f["coordinates"] is not None, "coordenadas em todas")
-    # Pedido em minúsculas ("ouro"): os mesmos 1.058 de "Ouro" — o filtro ignora a caixa (0.11.0).
-    contem(s["provenance"]["source_url"], "OURO", "a URL da proveniência leva o filtro")
-    assert s["note"] is None, "com achados, sem nota"
+    # Pedido em minúsculas ("ouro"): os mesmos 1.058 de "Ouro" — o filtro ignora a caixa e o
+    # acento (0.11.1). A WHERE à fonte é larga ('%__R_%') e o refino no cliente tira os vizinhos;
+    # a proveniência diz quantos a URL devolve e quantos ficaram.
+    contem(s["provenance"]["source_url"], "__R_", "a URL da proveniência leva o filtro")
+    assert s["provenance"]["derived"] is True
+    contem(s["provenance"]["derivation_note"], "1058 ficaram", "a nota do refino")
+
+
+def _niobio_sem_acento(s: Json, _t: str) -> None:
+    # "niobio" sem acento e em minúsculas: os mesmos 564 de "Nióbio" (medidos em 2026-12-17).
+    assert s["total_count"] == 564
+    todos(s["features"], lambda f: "Nióbio" in f["substance"], "toda ocorrência tem Nióbio")
 
 
 def _terras_raras(s: Json, _t: str) -> None:
@@ -75,7 +84,6 @@ def _substancias(s: Json, _t: str) -> None:
 
 def _afloramentos(s: Json, _t: str) -> None:
     assert (s["total_count"], s["count"], s["offset"]) == (1333, 33, 1300)
-    assert s["note"] is None
     _crescentes(s["features"])
     assert s["features"][0]["id"] == 503586 and s["features"][0]["registered_at"] == "2023-02-09"
     todos(s["features"], lambda f: (f["uf"], f["municipality"]) == ("MG", "Santa Bárbara"), "Santa Bárbara/MG")
@@ -131,6 +139,14 @@ TOOL_CASES: list[CasoDeTool] = [
         _ocorrencias_ouro_mg,
     ),
     CasoDeTool(
+        "ocorrencias-niobio-sem-acento",
+        "search_mineral_occurrences",
+        {"substance": "niobio", "limit": 5},
+        ("ocorrencias",),
+        "\"niobio\" sem acento acha as mesmas 564 ocorrências de \"Nióbio\" (0.11.1)",
+        _niobio_sem_acento,
+    ),
+    CasoDeTool(
         "terras-raras-por-substancia",
         "search_rare_earth_occurrences",
         {},
@@ -165,9 +181,9 @@ TOOL_CASES: list[CasoDeTool] = [
     CasoDeTool(
         "afloramentos-santa-barbara-ultima-pagina",
         "get_geological_outcrops",
-        {"uf": "MG", "municipality": "santa bárbara", "offset": 1300},
+        {"uf": "MG", "municipality": "santa barbara", "offset": 1300},
         ("afloramentos",),
-        "pedido em minúsculas, os mesmos 1.333 afloramentos de Santa Bárbara/MG: a última página, "
+        "pedido sem acento e em minúsculas, os mesmos 1.333 afloramentos de Santa Bárbara/MG: a última página, "
         "em ordem de id, data ISO",
         _afloramentos,
     ),

@@ -173,9 +173,9 @@ Lidos sem ir ao portal:
 ### Como preencher os filtros
 
 - **UF** é a sigla em maiúsculas: `"MG"`, não `"mg"` nem `"Minas"`.
-- **Substância e município seguem a grafia da fonte, com acento.** "Nióbio" encontra
-  centenas de ocorrências; "Niobio" não encontra nenhuma. Na dúvida, o assistente consulta
-  `list_mineral_substances`.
+- **Substância e município não olham maiúsculas nem acento.** "Niobio" e "nióbio"
+  encontram as mesmas ocorrências de "Nióbio", e "santa barbara" as mesmas de "Santa
+  Bárbara". As grafias da própria fonte vêm de `list_mineral_substances`.
 - **Status econômico** é um de quatro valores: "Mina", "Garimpo", "Indeterminado" ou
   "Não explotado".
 - **Retângulo (bbox)** em graus WGS84, com os quatro cantos (`bbox_xmin`, `bbox_ymin`,

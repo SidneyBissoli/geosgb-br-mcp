@@ -88,13 +88,13 @@ def test_id_nao_e_anulavel():
 
 def test_search_result_tipa_as_features():
     resultado = OccurrenceSearchResult(
-        count=1, total_count=1, offset=0, features=[_so_nulos(OccurrenceSummary, id=1)], note=None,
+        count=1, total_count=1, offset=0, features=[_so_nulos(OccurrenceSummary, id=1)],
         provenance=PROV, attribution=[],
     )
     assert isinstance(resultado.features[0], OccurrenceSummary)
     with pytest.raises(ValidationError, match="features"):
         OccurrenceSearchResult(
-            count=1, total_count=1, offset=0, features=[{"bogus": 1}], note=None, provenance=PROV, attribution=[]
+            count=1, total_count=1, offset=0, features=[{"bogus": 1}], provenance=PROV, attribution=[]
         )
 
 
@@ -289,7 +289,7 @@ def test_outcrop_result_tipa_as_features():
     assert magro.registered_at is None and magro.coordinates is None
     resultado = OutcropSearchResult(
         count=1, total_count=1, offset=0, features=[_so_nulos(OutcropSummary, id=1)],
-        note=None, provenance=build_provenance("afloramentos", "UF = 'MG'"), attribution=[],
+        provenance=build_provenance("afloramentos", "UF = 'MG'"), attribution=[],
     )
     assert isinstance(resultado.features[0], OutcropSummary)
     with pytest.raises(ValidationError, match="features"):

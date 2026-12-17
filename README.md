@@ -183,9 +183,9 @@ Read without calling the portal:
 ### Filling in the filters
 
 - **State (`uf`)** is the two-letter code in capitals: `"MG"`, not `"mg"` or `"Minas"`.
-- **Substance and municipality follow the source's spelling, accents included.** "Nióbio"
-  finds hundreds of occurrences; "Niobio" finds none. When in doubt, the assistant calls
-  `list_mineral_substances`.
+- **Substance and municipality ignore capitals and accents.** "Niobio" and "nióbio" find
+  the same occurrences as "Nióbio", and "santa barbara" the same as "Santa Bárbara". The
+  source's own spellings come from `list_mineral_substances`.
 - **Economic status** is one of four values: "Mina" (mine), "Garimpo" (artisanal mining),
   "Indeterminado" (undetermined) or "Não explotado" (not exploited).
 - **Rectangle (bbox)** in WGS84 degrees, with all four corners (`bbox_xmin`, `bbox_ymin`,

@@ -6,12 +6,11 @@ paginação que só corta sem filtro nenhum (`maxRecordCount` 300.000). Por
 isso o filtro é OBRIGATÓRIO e é a borda (server.py) que o impõe: UF +
 município, ou bbox de até constants.OUTCROP_BBOX_MAX_DEG2 graus quadrados.
 
-Município é IGUALDADE do nome inteiro, sem olhar a caixa (desde 0.11.1;
-ver occurrences.igual_sem_caixa): `LIKE` com `%` pegaria vizinhos por
-substring — Santa Bárbara/MG são 1.333 pontos por igualdade e 1.571 por
-substring (medido em 2026-09-17). Até 0.11.0 a igualdade diferenciava caixa
-e "belo horizonte" zerava em silêncio. "Santa Barbara" sem o acento da
-fonte segue zero, e a resposta leva nota (`note`).
+Município é o NOME INTEIRO, sem olhar maiúsculas nem acento (desde 0.11.1;
+ver texto.py): `LIKE` com `%` pegaria vizinhos por substring — Santa
+Bárbara/MG são 1.333 pontos pelo nome inteiro e 1.571 por substring (medido
+em 2026-09-17). Até 0.11.0 era igualdade exata: "belo horizonte" e "Santa
+Barbara" zeravam em silêncio.
 Uma ida só, com `outFields` explícito (constants.OUTCROP_FIELDS): a fonte
 não pagina, então `total_count == len(features)` e o corte é no cliente.
 """
@@ -21,7 +20,8 @@ from datetime import datetime, timezone
 from ..client import GeoSGBClient
 from ..constants import OUTCROP_FIELDS
 from ..provenance import build_provenance
-from .occurrences import aviso_de_zero, igual_sem_caixa, ordenar_por_id
+from .occurrences import ordenar_por_id
+from .texto import casa_nome, nota_do_refino, where_nome
 
 
 def registered_at_iso(epoch_ms: int | float | None) -> str | None:
@@ -44,8 +44,8 @@ async def search_geological_outcrops(
 
     Args:
         uf: Sigla do estado (ex: "MG"), já validada pela borda
-        municipality: Nome do município com o acento da fonte (igualdade
-            do nome inteiro, sem olhar a caixa)
+        municipality: Nome do município (o nome inteiro, sem olhar
+            maiúsculas nem acento)
         bbox: Bounding box (xmin, ymin, xmax, ymax) em WGS84, já validado
             pela borda (server.py), inclusive o teto de área
         limit: Máximo de resultados (default: 100)
@@ -60,7 +60,7 @@ async def search_geological_outcrops(
         conditions.append(f"UF = '{uf.upper()}'")
 
     if municipality:
-        conditions.append(igual_sem_caixa("MUNICIPIO", municipality))
+        conditions.append(where_nome("MUNICIPIO", municipality))
 
     where_clause = " AND ".join(conditions) if conditions else "1=1"
 
@@ -76,11 +76,21 @@ async def search_geological_outcrops(
             return_geometry=True,
             geometry=bbox,
         )
+        # Refino do nome sem caixa nem acento (texto.py).
+        na_fonte = result.get("features", [])
+        features = [
+            f
+            for f in na_fonte
+            if not municipality or casa_nome(f.get("attributes", {}).get("MUNICIPIO"), municipality)
+        ]
+        nota = nota_do_refino(len(na_fonte), len(features))
         # Instante real da extração: logo após a resposta do portal.
-        provenance = build_provenance("afloramentos", where_clause, bbox)
+        provenance = build_provenance(
+            "afloramentos", where_clause, bbox, derived=nota is not None, derivation_note=nota
+        )
 
         # Ordem por id antes do corte (ver occurrences.ordenar_por_id).
-        features = ordenar_por_id(result.get("features", []), "ID_AFLORAMENTO")
+        features = ordenar_por_id(features, "ID_AFLORAMENTO")
         total_count = len(features)
 
         # Aplicar offset e limit no cliente (API não suporta paginação)
@@ -115,7 +125,6 @@ async def search_geological_outcrops(
             "total_count": total_count,
             "offset": offset,
             "features": outcrops,
-            "note": aviso_de_zero(total_count, municipality),
             "provenance": provenance,
             "attribution": [provenance["source_url"]],
         }
