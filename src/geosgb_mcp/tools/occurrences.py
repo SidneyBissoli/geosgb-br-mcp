@@ -22,6 +22,38 @@ from ..constants import (
 from ..provenance import build_provenance, now_utc_iso
 
 
+def like_sem_caixa(coluna: str, termo: str) -> str:
+    """WHERE que casa `termo` dentro de `coluna` sem olhar a caixa.
+
+    O LIKE do portal diferencia caixa: "ouro" achava zero e "Ouro" 1.073 no
+    PA (medido em 2026-12-17), e o zero voltava como resposta válida. UPPER
+    dos dois lados resolve a caixa; mas o UPPER da fonte não casa letra
+    acentuada ("NIÓBIO" e "NIóBIO" acham zero), então cada caractere fora do
+    ASCII vira o curinga `_` de um caractere ("NI_BIO" acha os 564 de
+    "Nióbio"). Termo SEM o acento que a fonte grafa ("Niobio") segue sem
+    casar: a resposta avisa (ver `aviso_de_zero`).
+    """
+    padrao = "".join(c if c.isascii() else "_" for c in termo.upper())
+    return f"UPPER({coluna}) LIKE '%{padrao.replace(chr(39), chr(39) * 2)}%'"
+
+
+def aviso_de_zero(total: int, *termos: str | None) -> str | None:
+    """Nota para o zero que pode ser só grafia: termo de texto todo ASCII.
+
+    O filtro já ignora a caixa; o que ainda zera em silêncio é o acento que o
+    termo não trouxe. Com acento no termo, ou sem termo de texto, o zero é da
+    fonte e não leva nota.
+    """
+    if total or not any(t and t.isascii() for t in termos):
+        return None
+    return (
+        "Nenhuma ocorrência com este filtro. Se a palavra leva acento na fonte, o zero "
+        "pode ser só a grafia: o filtro ignora maiúsculas, não o acento "
+        '("Nióbio", não "Niobio"; "Santa Bárbara"). list_mineral_substances devolve '
+        "as grafias das substâncias."
+    )
+
+
 def ordenar_por_id(features: list[dict], campo: str) -> list[dict]:
     """As features em ordem crescente do id da fonte, antes do corte de limit/offset.
 
@@ -71,15 +103,13 @@ async def search_mineral_occurrences(
     conditions = []
 
     if substance:
-        substance_escaped = substance.replace("'", "''")
-        conditions.append(f"SUBSTANCIAS LIKE '%{substance_escaped}%'")
+        conditions.append(like_sem_caixa("SUBSTANCIAS", substance))
 
     if uf:
         conditions.append(f"UF = '{uf.upper()}'")
 
     if municipality:
-        municipality_escaped = municipality.replace("'", "''")
-        conditions.append(f"MUNICIPIO LIKE '%{municipality_escaped}%'")
+        conditions.append(like_sem_caixa("MUNICIPIO", municipality))
 
     if economic_status:
         status_escaped = economic_status.replace("'", "''")
@@ -139,6 +169,7 @@ async def search_mineral_occurrences(
             "total_count": total_count,
             "offset": offset,
             "features": occurrences,
+            "note": aviso_de_zero(total_count, substance, municipality),
             "provenance": provenance,
             "attribution": [provenance["source_url"]],
         }

@@ -1,3 +1,3 @@
 """GeoSGB MCP - Connector para dados geológicos do Serviço Geológico do Brasil."""
 
-__version__ = "0.10.2"
+__version__ = "0.11.0"

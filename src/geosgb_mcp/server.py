@@ -76,8 +76,8 @@ INSTRUCTIONS = (
     'economic_status aceita exatamente "Mina", "Garimpo", "Indeterminado" ou '
     '"Não explotado" (não existe '
     '"Ocorrência"); em search_mineral_occurrences, substance e municipality '
-    'casam por LIKE sensível a caixa e acento — use a grafia da fonte ("Nióbio", '
-    'não "Niobio"; "Terras raras"), que list_mineral_substances devolve; em '
+    'casam por trecho, sem olhar maiúsculas, mas COM o acento da fonte (em qualquer '
+    'caixa, "Nióbio", não "Niobio"; "Terras raras"), que list_mineral_substances devolve; em '
     "get_geological_outcrops, municipality é IGUALDADE exata com a grafia da fonte "
     '("Santa Bárbara" acha 1.333 pontos; "Santa Barbara" acha zero). '
     "Custo: o portal não pagina, então toda busca baixa tudo o que casa e corta "
@@ -313,9 +313,10 @@ async def search_mineral_occurrences(
     substance: Annotated[
         str | None,
         Field(
-            description='Substância mineral, com a grafia da fonte (ex.: "Ouro", "Lítio", '
-            '"Nióbio", "Terras raras"). Casa por LIKE sensível a caixa e acento: sem o '
-            "acento, zero achados. list_mineral_substances devolve as grafias"
+            description='Substância mineral (ex.: "Ouro", "Lítio", "Nióbio", "Terras raras"). '
+            "Casa por trecho sem olhar maiúsculas, mas com o acento da fonte: sem o "
+            "acento, zero achados (a resposta avisa em note). list_mineral_substances "
+            "devolve as grafias"
         ),
     ] = None,
     # Sigla maiúscula, uma das 27 (constants.UF): o inputSchema publica o
@@ -325,7 +326,7 @@ async def search_mineral_occurrences(
     municipality: Annotated[
         str | None,
         Field(
-            description="Município, com a grafia da fonte (LIKE sensível a caixa e acento)"
+            description="Município, com o acento da fonte (casa por trecho, sem olhar maiúsculas)"
         ),
     ] = None,
     economic_status: Annotated[

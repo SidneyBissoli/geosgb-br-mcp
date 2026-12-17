@@ -37,7 +37,9 @@ def _ocorrencias_ouro_mg(s: Json, _t: str) -> None:
     assert s["features"][0]["id"] == 8148
     todos(s["features"], lambda f: f["uf"] == "MG" and "Ouro" in f["substance"], "ouro em MG")
     todos(s["features"], lambda f: f["coordinates"] is not None, "coordenadas em todas")
-    contem(s["provenance"]["source_url"], "Ouro", "a URL da proveniência leva o filtro")
+    # Pedido em minúsculas ("ouro"): os mesmos 1.058 de "Ouro" — o filtro ignora a caixa (0.11.0).
+    contem(s["provenance"]["source_url"], "OURO", "a URL da proveniência leva o filtro")
+    assert s["note"] is None, "com achados, sem nota"
 
 
 def _terras_raras(s: Json, _t: str) -> None:
@@ -121,9 +123,10 @@ TOOL_CASES: list[CasoDeTool] = [
     CasoDeTool(
         "ocorrencias-ouro-mg-pagina-2",
         "search_mineral_occurrences",
-        {"substance": "Ouro", "uf": "MG", "limit": 50, "offset": 50},
+        {"substance": "ouro", "uf": "MG", "limit": 50, "offset": 50},
         ("ocorrencias",),
-        "ouro em MG: a 2ª página de 50 continua a 1ª, em ordem de id, com o total (0.9.0)",
+        "ouro em MG: a 2ª página de 50 continua a 1ª, em ordem de id, com o total (0.9.0); "
+        "pedido em minúsculas acha o mesmo que \"Ouro\" (0.11.0)",
         _ocorrencias_ouro_mg,
     ),
     CasoDeTool(

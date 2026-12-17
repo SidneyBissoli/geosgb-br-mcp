@@ -88,13 +88,13 @@ def test_id_nao_e_anulavel():
 
 def test_search_result_tipa_as_features():
     resultado = OccurrenceSearchResult(
-        count=1, total_count=1, offset=0, features=[_so_nulos(OccurrenceSummary, id=1)],
+        count=1, total_count=1, offset=0, features=[_so_nulos(OccurrenceSummary, id=1)], note=None,
         provenance=PROV, attribution=[],
     )
     assert isinstance(resultado.features[0], OccurrenceSummary)
     with pytest.raises(ValidationError, match="features"):
         OccurrenceSearchResult(
-            count=1, total_count=1, offset=0, features=[{"bogus": 1}], provenance=PROV, attribution=[]
+            count=1, total_count=1, offset=0, features=[{"bogus": 1}], note=None, provenance=PROV, attribution=[]
         )
 
 

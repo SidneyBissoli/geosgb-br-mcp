@@ -137,6 +137,10 @@ class OccurrenceSearchResult(BaseModel):
         description="Ocorrências minerais desta página: id, substâncias, status econômico, "
         "rochas hospedeiras, província, UF, município, projeto e coordenadas"
     )
+    note: Optional[str] = Field(
+        description="Só no zero com termo de texto sem acento: o filtro ignora maiúsculas, "
+        "não o acento, e a nota diz como grafar. Nula nos demais casos",
+    )
     provenance: Provenance = D_PROVENANCE()
     # Lista canônica de `source_url` distintas (RFC attribution do MCP).
     attribution: list[str] = D_ATTRIBUTION()
