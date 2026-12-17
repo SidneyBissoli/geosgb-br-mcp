@@ -244,6 +244,10 @@ class OutcropSearchResult(BaseModel):
         description="Afloramentos desta página: id, toponímia, tipo, rochas, UF, município, "
         "projeto, data de cadastro e coordenadas"
     )
+    note: Optional[str] = Field(
+        description="Só no zero com município sem acento: o filtro ignora maiúsculas, "
+        "não o acento, e a nota diz como grafar. Nula nos demais casos",
+    )
     provenance: Provenance = D_PROVENANCE()
     # Lista canônica de `source_url` distintas (RFC attribution do MCP).
     attribution: list[str] = D_ATTRIBUTION()

@@ -33,8 +33,27 @@ def like_sem_caixa(coluna: str, termo: str) -> str:
     "Nióbio"). Termo SEM o acento que a fonte grafa ("Niobio") segue sem
     casar: a resposta avisa (ver `aviso_de_zero`).
     """
+    return f"UPPER({coluna}) LIKE '%{_padrao_sem_caixa(termo)}%'"
+
+
+def igual_sem_caixa(coluna: str, termo: str) -> str:
+    """WHERE que casa `coluna` IGUAL a `termo` sem olhar a caixa.
+
+    Mesmo padrão de `like_sem_caixa`, sem os `%`: casa o nome inteiro, não
+    vizinhos por substring ("Santa Bárbara" não pega "Santa Bárbara do
+    Leste"). Medido na fonte em 2026-12-17: `MUNICIPIO = 'Belo Horizonte'`
+    acha 6 afloramentos e `MUNICIPIO = 'belo horizonte'` zero, devolvido como
+    resposta válida; `UPPER(MUNICIPIO) LIKE 'SANTA B_RBARA'` acha os mesmos
+    1.403 da igualdade exata.
+    """
+    return f"UPPER({coluna}) LIKE '{_padrao_sem_caixa(termo)}'"
+
+
+def _padrao_sem_caixa(termo: str) -> str:
+    """Termo em maiúsculas, `_` no lugar de cada letra fora do ASCII e aspa
+    simples escapada: o miolo comum dos dois filtros acima."""
     padrao = "".join(c if c.isascii() else "_" for c in termo.upper())
-    return f"UPPER({coluna}) LIKE '%{padrao.replace(chr(39), chr(39) * 2)}%'"
+    return padrao.replace(chr(39), chr(39) * 2)
 
 
 def aviso_de_zero(total: int, *termos: str | None) -> str | None:

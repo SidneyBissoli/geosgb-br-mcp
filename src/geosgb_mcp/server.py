@@ -78,8 +78,9 @@ INSTRUCTIONS = (
     '"Ocorrência"); em search_mineral_occurrences, substance e municipality '
     'casam por trecho, sem olhar maiúsculas, mas COM o acento da fonte (em qualquer '
     'caixa, "Nióbio", não "Niobio"; "Terras raras"), que list_mineral_substances devolve; em '
-    "get_geological_outcrops, municipality é IGUALDADE exata com a grafia da fonte "
-    '("Santa Bárbara" acha 1.333 pontos; "Santa Barbara" acha zero). '
+    "get_geological_outcrops, municipality é o NOME INTEIRO do município, sem olhar "
+    'maiúsculas, COM o acento da fonte ("santa bárbara" acha os 1.333 pontos de '
+    '"Santa Bárbara"; "Santa Barbara" acha zero, com nota). '
     "Custo: o portal não pagina, então toda busca baixa tudo o que casa e corta "
     "no cliente — uma UF inteira de ocorrências (MG, 7.562 registros) leva ~4 s; "
     "filtre por substância ou bbox quando puder. Em afloramentos o maior município "
@@ -482,8 +483,8 @@ async def get_geological_outcrops(
     municipality: Annotated[
         str | None,
         Field(
-            description="Município exatamente como a fonte grava (igualdade, sensível a caixa e "
-            'acento: "Santa Bárbara" acha 1.333 pontos, "Santa Barbara" zero). Vem junto com uf'
+            description="Nome inteiro do município, sem olhar maiúsculas, com o acento da fonte "
+            '("santa bárbara" acha 1.333 pontos, "Santa Barbara" zero, com nota). Vem junto com uf'
         ),
     ] = None,
     bbox_xmin: BboxXmin = None,
@@ -500,8 +501,9 @@ async def get_geological_outcrops(
     ocorrências minerais: para essas, use search_mineral_occurrences.
 
     Filtro OBRIGATÓRIO, um dos dois:
-    - uf + municipality juntos (município por igualdade exata, com a grafia
-      da fonte: "Santa Bárbara" acha 1.333 pontos; "Santa Barbara" acha zero);
+    - uf + municipality juntos (o nome inteiro do município, sem olhar
+      maiúsculas, com o acento da fonte: "santa bárbara" acha 1.333 pontos;
+      "Santa Barbara" acha zero, e a resposta avisa em `note`);
     - bbox de até 1 grau quadrado (os quatro cantos, em graus WGS84).
     Sem filtro, só uf, só municipality ou bbox acima do teto: recusado antes
     de ir à fonte. uf e municipality podem combinar com o bbox.

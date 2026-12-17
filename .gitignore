@@ -69,3 +69,6 @@ _ul-*
 # Worker de borda (worker/)
 node_modules/
 .wrangler/
+
+# uv.lock: o CI e o contêiner instalam com pip, sem lock; o `uv run` local o cria e ninguém o lê.
+uv.lock

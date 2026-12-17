@@ -6,10 +6,12 @@ paginação que só corta sem filtro nenhum (`maxRecordCount` 300.000). Por
 isso o filtro é OBRIGATÓRIO e é a borda (server.py) que o impõe: UF +
 município, ou bbox de até constants.OUTCROP_BBOX_MAX_DEG2 graus quadrados.
 
-Município é IGUALDADE, com a grafia da fonte (acento incluído): `LIKE`
-pegaria vizinhos por substring — Santa Bárbara/MG são 1.333 pontos por
-igualdade e 1.571 por `LIKE` (medido em 2026-09-17); "Santa Barbara" sem
-acento é zero — a descrição da tool e as `instructions` do servidor avisam.
+Município é IGUALDADE do nome inteiro, sem olhar a caixa (desde 0.11.1;
+ver occurrences.igual_sem_caixa): `LIKE` com `%` pegaria vizinhos por
+substring — Santa Bárbara/MG são 1.333 pontos por igualdade e 1.571 por
+substring (medido em 2026-09-17). Até 0.11.0 a igualdade diferenciava caixa
+e "belo horizonte" zerava em silêncio. "Santa Barbara" sem o acento da
+fonte segue zero, e a resposta leva nota (`note`).
 Uma ida só, com `outFields` explícito (constants.OUTCROP_FIELDS): a fonte
 não pagina, então `total_count == len(features)` e o corte é no cliente.
 """
@@ -19,7 +21,7 @@ from datetime import datetime, timezone
 from ..client import GeoSGBClient
 from ..constants import OUTCROP_FIELDS
 from ..provenance import build_provenance
-from .occurrences import ordenar_por_id
+from .occurrences import aviso_de_zero, igual_sem_caixa, ordenar_por_id
 
 
 def registered_at_iso(epoch_ms: int | float | None) -> str | None:
@@ -42,8 +44,8 @@ async def search_geological_outcrops(
 
     Args:
         uf: Sigla do estado (ex: "MG"), já validada pela borda
-        municipality: Nome do município, exatamente como a fonte grava
-            (igualdade, sensível a caixa e acento)
+        municipality: Nome do município com o acento da fonte (igualdade
+            do nome inteiro, sem olhar a caixa)
         bbox: Bounding box (xmin, ymin, xmax, ymax) em WGS84, já validado
             pela borda (server.py), inclusive o teto de área
         limit: Máximo de resultados (default: 100)
@@ -58,8 +60,7 @@ async def search_geological_outcrops(
         conditions.append(f"UF = '{uf.upper()}'")
 
     if municipality:
-        municipality_escaped = municipality.replace("'", "''")
-        conditions.append(f"MUNICIPIO = '{municipality_escaped}'")
+        conditions.append(igual_sem_caixa("MUNICIPIO", municipality))
 
     where_clause = " AND ".join(conditions) if conditions else "1=1"
 
@@ -114,6 +115,7 @@ async def search_geological_outcrops(
             "total_count": total_count,
             "offset": offset,
             "features": outcrops,
+            "note": aviso_de_zero(total_count, municipality),
             "provenance": provenance,
             "attribution": [provenance["source_url"]],
         }

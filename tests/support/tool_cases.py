@@ -75,6 +75,7 @@ def _substancias(s: Json, _t: str) -> None:
 
 def _afloramentos(s: Json, _t: str) -> None:
     assert (s["total_count"], s["count"], s["offset"]) == (1333, 33, 1300)
+    assert s["note"] is None
     _crescentes(s["features"])
     assert s["features"][0]["id"] == 503586 and s["features"][0]["registered_at"] == "2023-02-09"
     todos(s["features"], lambda f: (f["uf"], f["municipality"]) == ("MG", "Santa Bárbara"), "Santa Bárbara/MG")
@@ -164,9 +165,10 @@ TOOL_CASES: list[CasoDeTool] = [
     CasoDeTool(
         "afloramentos-santa-barbara-ultima-pagina",
         "get_geological_outcrops",
-        {"uf": "MG", "municipality": "Santa Bárbara", "offset": 1300},
+        {"uf": "MG", "municipality": "santa bárbara", "offset": 1300},
         ("afloramentos",),
-        "os 1.333 afloramentos de Santa Bárbara/MG: a última página, em ordem de id, data ISO",
+        "pedido em minúsculas, os mesmos 1.333 afloramentos de Santa Bárbara/MG: a última página, "
+        "em ordem de id, data ISO",
         _afloramentos,
     ),
     CasoDeTool(

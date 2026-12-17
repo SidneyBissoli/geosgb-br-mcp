@@ -42,8 +42,8 @@ responde geoquímica.
   "Nióbio" casa 564 registros; sem acento, zero, e a resposta avisa em `note`.
   Grafias da fonte: "Ouro", "Lítio", "Nióbio", "Terras raras".
 - **`municipality`**: em ocorrências, trecho sem olhar maiúsculas, com acento; em
-  afloramentos, **igualdade exata** ("Santa Bárbara" acha 1.333 pontos; sem
-  acento, zero).
+  afloramentos, **o nome inteiro**, sem olhar maiúsculas, com acento ("santa
+  bárbara" acha 1.333 pontos; sem acento, zero, e a resposta avisa em `note`).
 - **`economic_status`**: exatamente "Mina", "Garimpo", "Indeterminado" ou
   "Não explotado" (14.906 Indeterminado, 9.089 Não explotado, 7.479 Mina,
   5.010 Garimpo). Não existe "Ocorrência".
