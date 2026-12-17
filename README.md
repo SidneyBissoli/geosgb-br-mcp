@@ -39,7 +39,7 @@ In plain language, inside the MCP client. The assistant picks the tool and the f
 
 | Question | What the server does |
 |---|---|
-| Which mineral substances does the SGB record? | every substance in the occurrence layer, with the exact spelling the search needs |
+| Which mineral substances does the SGB record? | every substance in the occurrence layer, spelled as the source records it |
 | Where are the rare earth occurrences in Goiás? | rare-earth search in GO: Catalão, Ouvidor, Nova Roma… |
 | Which minerals occur around Araxá (MG)? | occurrences in a rectangle around Araxá: niobium, phosphorus, barium… |
 | Which gold mines are recorded in Minas Gerais? | substance "Ouro", state "MG", economic status "Mina" |
@@ -163,7 +163,7 @@ geosgb-mcp            # or: python -m geosgb_mcp.server
 | `search_mineral_occurrences` | Mineral occurrences by substance, state, municipality, economic status and/or rectangle | none |
 | `search_rare_earth_occurrences` | Ready-made rare-earth search by state and/or rectangle | none |
 | `get_occurrence_details` | The full record of one occurrence: rocks, province, map sheet, project | the `id` |
-| `list_mineral_substances` | Every substance, with the exact spelling the search requires | — |
+| `list_mineral_substances` | Every substance, spelled as the source records it | — |
 | `get_geological_outcrops` | Outcrops: rock described in the field, not ore | state + municipality, or a rectangle of up to 1 square degree |
 | `get_lithology_by_area` | Units of the 1:1,000,000 geological map in a rectangle or beneath a point | a rectangle of up to 25 square degrees, or a point |
 | `search` / `fetch` | ChatGPT Deep Research contract: finds mineral substances and provinces and reads a document | — |
