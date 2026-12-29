@@ -1,7 +1,7 @@
 # GeoSGB MCP — Brazilian geological data in your AI assistant
 
 [![CI](https://github.com/SidneyBissoli/geosgb-br-mcp/actions/workflows/ci.yml/badge.svg)](https://github.com/SidneyBissoli/geosgb-br-mcp/actions/workflows/ci.yml)
-![Python](https://img.shields.io/badge/python-3.10%2B-3776AB)
+![Python](https://img.shields.io/badge/python-3.11%2B-3776AB)
 ![MCP](https://img.shields.io/badge/MCP-stdio%20%7C%20HTTP-1f6feb)
 [![License: MIT](https://img.shields.io/badge/license-MIT-yellow)](https://github.com/SidneyBissoli/geosgb-br-mcp/blob/master/LICENSE)
 
@@ -103,7 +103,7 @@ machine instead, follow the sections below.
 ### Prerequisites
 
 - [uv](https://docs.astral.sh/uv/getting-started/installation/) (recommended), which fetches
-  Python and the dependencies by itself; **or** Python 3.10 or newer, with `pip`.
+  Python and the dependencies by itself; **or** Python 3.11 or newer, with `pip`.
 - Internet access: queries go to the SGB geoportal when the question is asked.
 - No account, key or sign-up.
 
@@ -227,7 +227,7 @@ that it has no Open Data Plan. When using the data, cite:
 
 ## Built with
 
-- Python 3.10+, with the official [MCP SDK](https://github.com/modelcontextprotocol/python-sdk)
+- Python 3.11+, with the official [MCP SDK](https://github.com/modelcontextprotocol/python-sdk)
 - [httpx](https://www.python-httpx.org/) for the queries to the SGB's ArcGIS REST portal
 - [Pydantic](https://docs.pydantic.dev/) for the input and output schemas the server
   publishes to the client

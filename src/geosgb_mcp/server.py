@@ -42,6 +42,9 @@ from .models import (
 # Texto de roteamento que o cliente recebe no `initialize` (SDK 2.x:
 # `instructions=` no construtor). Até 2026-09-17 o servidor subia sem ele;
 # os irmãos (uis, ilo, bcb) publicam um. O gate confere que cita cada tool.
+# Teto de 4.096 caracteres (tests/test_output_contract.py): o Claude Code corta o que
+# passa disso, e o mcpscore reprova desde 21/12/2026. Medida de custo que não couber
+# aqui mora no guia (data/guide.md), que não tem teto.
 INSTRUCTIONS = (
     "Ocorrências minerais, afloramentos geológicos e unidades litoestratigráficas "
     "do Brasil a partir do GeoSGB, o geoportal do Serviço Geológico do Brasil "
@@ -82,13 +85,10 @@ INSTRUCTIONS = (
     'maiúsculas nem acento ("santa barbara" acha os 1.333 pontos de "Santa Bárbara"). '
     "Custo: o portal não pagina, então toda busca baixa tudo o que casa e corta "
     "no cliente — uma UF inteira de ocorrências (MG, 7.562 registros) leva ~4 s; "
-    "filtre por substância ou bbox quando puder. Em afloramentos o maior município "
-    "(São Félix do Xingu/PA) tem 3.000 pontos e um bbox de 1 grau quadrado na região "
-    "mais densa (Quadrilátero Ferrífero, MG) traz 8.572 pontos (3 MB) em ~3,5 s. Em "
-    "litoestratigrafia um bbox de 1°×1° traz ~60 unidades (311 polígonos) em ~0,5 s "
-    "e o teto de 25 graus quadrados ~350 unidades (4.180 polígonos, 2 MB) em ~4 s; "
-    "um ponto responde em ~0,4 s (a primeira chamada do processo pode demorar bem "
-    "mais: 17 s medidos, o portal frio). O bbox "
+    "filtre por substância ou bbox quando puder. Em afloramentos um bbox de 1 grau "
+    "quadrado na região mais densa (Quadrilátero Ferrífero, MG) traz 8.572 pontos "
+    "(3 MB) em ~3,5 s; os demais tamanhos e tempos medidos estão em geosgb://guide. "
+    "O bbox "
     "exige os quatro cantos (bbox_xmin < bbox_xmax, bbox_ymin < bbox_ymax, em graus "
     "WGS84) ou nenhum; incompleto ou invertido é recusado antes de ir à fonte. "
     "search e fetch servem o contrato Deep Research do ChatGPT: search acha "

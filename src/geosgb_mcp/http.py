@@ -26,8 +26,6 @@ import os
 
 import pydantic_core
 from mcp.server.transport_security import TransportSecuritySettings
-from mcp_types import jsonrpc_message_adapter
-from pydantic import ValidationError
 from starlette.requests import Request
 from starlette.responses import JSONResponse
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
@@ -43,34 +41,29 @@ async def healthz(_request: Request) -> JSONResponse:
     return JSONResponse({"status": "ok", "server": mcp.name, "version": __version__})
 
 
-INVALID_REQUEST = -32600
 HEADER_MISMATCH = -32020
 META_PROTOCOL_VERSION = "io.modelcontextprotocol/protocolVersion"
-_ILEGIVEL = object()  # sentinela: corpo que não é JSON (o SDK responde -32700)
 
 
 class RecusaPedidoInvalido:
-    """Recusa com -32600 o JSON que não é mensagem JSON-RPC válida, e com -32020 a versão contraditória.
+    """Recusa com -32020 o pedido cujo cabeçalho de versão contradiz a versão do corpo.
 
-    O SDK Python (`mcp` 2.3.0, `streamable_http.py`) devolve -32602 (Invalid params) quando o
-    corpo é JSON bem formado mas o envelope não valida — `method` numérico, `jsonrpc` ausente,
-    um array. A JSON-RPC 2.0 (§5.1) dá -32600 a esse caso; o `mcpscore` reprova
-    (`transport_invalid_request_error_code`, medido no hospedado em 2026-12-05: 193/195). Os
-    irmãos em TypeScript respondem -32600 pelo SDK deles.
-
-    Por isso o envelope é validado AQUI, antes de o SDK ver o pedido, com o mesmo adaptador
-    que ele usa (`jsonrpc_message_adapter`): o que passa segue intacto (o corpo é reentregue
-    byte a byte); JSON ilegível também segue, e o SDK responde -32700, que já está certo.
-    Quando o SDK passar a responder -32600, este invólucro vira redundante, não errado.
-
-    Segunda recusa, mesma razão (medida no hospedado em 2026-12-05, depois da 0.10.1: 194/195,
-    `readiness_2026_protocol_version_header_mismatch_rejected`): cabeçalho
-    `MCP-Protocol-Version` que CONTRADIZ a versão que o corpo declara em
+    Cabeçalho `MCP-Protocol-Version` que CONTRADIZ a versão que o corpo declara em
     `params._meta["io.modelcontextprotocol/protocolVersion"]` é HeaderMismatch (-32020,
     HTTP 400). O SDK faz essa conferência (`mcp.shared.inbound`), mas só no caminho da era
     2026-07-28, e escolhe a era pelo CABEÇALHO: com o cabeçalho legado o pedido moderno cai no
-    caminho antigo e volta -32601 com 200. Cliente que diz duas versões ao mesmo tempo recebe a
-    recusa, não uma das duas respostas. Pedido sem `_meta` de versão (o legado) não é tocado.
+    caminho antigo e volta -32601 com 200 (medido no hospedado em 2026-12-05,
+    `readiness_2026_protocol_version_header_mismatch_rejected` do mcpscore; ainda assim no
+    `mcp` 2.4.1). Cliente que diz duas versões ao mesmo tempo recebe a recusa, não uma das
+    duas respostas. Pedido sem `_meta` de versão (o legado) não é tocado, e o corpo que passa
+    é reentregue ao SDK byte a byte. Quando o SDK conferir sozinho, este invólucro vira
+    redundante, não errado; o sentinela (tests/test_sdk_sentinela.py) avisa.
+
+    Até a 0.11.2 havia uma segunda recusa aqui: -32600 para o JSON legível que não é mensagem
+    JSON-RPC válida, que o SDK 2.3.0 respondia com -32602. O SDK passou a responder -32600 na
+    2.4.0 (o sentinela reprovou no CI de 21/12/2026) e a validação saiu; o piso do
+    `pyproject.toml` subiu para `mcp>=2.4.0` junto, porque abaixo dele o -32602 voltaria. Corpo
+    que não é JSON, ou que não é objeto, segue ao SDK, que responde -32700 ou -32600.
     """
 
     def __init__(self, app: ASGIApp, path: str) -> None:
@@ -96,44 +89,27 @@ class RecusaPedidoInvalido:
         try:
             bruto = pydantic_core.from_json(corpo)
         except ValueError:
-            bruto = _ILEGIVEL
-        if bruto is not _ILEGIVEL:
-            try:
-                jsonrpc_message_adapter.validate_python(bruto, by_name=False)
-            except ValidationError:
-                resposta = JSONResponse(
-                    {
-                        "jsonrpc": "2.0",
-                        "id": None,
-                        "error": {
-                            "code": INVALID_REQUEST,
-                            "message": "Invalid Request: the body is not a valid JSON-RPC 2.0 message",
-                        },
-                    },
-                    status_code=400,
-                )
-                await resposta(scope, receive, send)
-                return
+            bruto = None  # não é JSON: o SDK responde -32700
 
-            cabecalho = _cabecalho(scope, b"mcp-protocol-version")
-            declarada = _versao_do_corpo(bruto)
-            if cabecalho is not None and declarada is not None and cabecalho != declarada:
-                resposta = JSONResponse(
-                    {
-                        "jsonrpc": "2.0",
-                        "id": bruto.get("id"),
-                        "error": {
-                            "code": HEADER_MISMATCH,
-                            "message": (
-                                f"MCP-Protocol-Version header ({cabecalho}) does not match "
-                                f"params._meta protocol version ({declarada})"
-                            ),
-                        },
+        cabecalho = _cabecalho(scope, b"mcp-protocol-version")
+        declarada = _versao_do_corpo(bruto)
+        if cabecalho is not None and declarada is not None and cabecalho != declarada:
+            resposta = JSONResponse(
+                {
+                    "jsonrpc": "2.0",
+                    "id": bruto.get("id"),
+                    "error": {
+                        "code": HEADER_MISMATCH,
+                        "message": (
+                            f"MCP-Protocol-Version header ({cabecalho}) does not match "
+                            f"params._meta protocol version ({declarada})"
+                        ),
                     },
-                    status_code=400,
-                )
-                await resposta(scope, receive, send)
-                return
+                },
+                status_code=400,
+            )
+            await resposta(scope, receive, send)
+            return
 
         entregue = False
 
@@ -166,8 +142,8 @@ def _versao_do_corpo(bruto: object) -> str | None:
 
 def app_do_sdk() -> ASGIApp:
     """O app do SDK SEM o invólucro: o que o SDK faz sozinho. Só os testes o usam direto — o
-    sentinela (tests/test_sdk_sentinela.py) prende os dois defeitos que `RecusaPedidoInvalido`
-    contorna e reprova quando o SDK os consertar, para o remendo sair."""
+    sentinela (tests/test_sdk_sentinela.py) prende o defeito que `RecusaPedidoInvalido`
+    contorna e reprova quando o SDK o consertar, para o remendo sair."""
     return mcp.streamable_http_app(
         streamable_http_path=MCP_PATH,
         stateless_http=True,

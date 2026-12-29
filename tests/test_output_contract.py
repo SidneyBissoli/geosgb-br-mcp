@@ -763,7 +763,10 @@ async def test_uf_e_validada_no_esquema(portal):
     """`uf="Minas"` virava `UF = 'MINAS'` e devolvia zero achado como se fosse
     resposta (até 2026-09-17). Agora o inputSchema publica as 27 siglas e a
     chamada com valor fora delas reprova com a lista — inclusive minúscula,
-    que antes passava por `upper()`: a sigla é como a fonte grava."""
+    que antes passava por `upper()`: a sigla é como a fonte grava.
+
+    O erro traz a lista de siglas, não o valor recebido: desde o SDK `mcp` 2.4.0 a mensagem
+    de validação não ecoa mais o argumento (antes vinha `input_value='Minas'`)."""
     portal(CHEIO)
     async with conectar() as cliente:
         tools = {t.name: t for t in (await cliente.list_tools()).tools}
@@ -775,7 +778,7 @@ async def test_uf_e_validada_no_esquema(portal):
             assert enums and set(enums[0]) == set(UF_CODES), nome
 
         errado = await cliente.call_tool("search_mineral_occurrences", {"uf": "Minas"})
-        assert errado.is_error and "Minas" in errado.content[0].text
+        assert errado.is_error and "uf" in errado.content[0].text
         assert "'MG'" in errado.content[0].text
         minuscula = await cliente.call_tool("search_rare_earth_occurrences", {"uf": "mg"})
         assert minuscula.is_error
@@ -861,6 +864,10 @@ async def test_instructions_citam_cada_tool_publicada():
         texto = cliente.instructions
         nomes = [t.name for t in (await cliente.list_tools()).tools]
     assert texto and len(texto) > 200
+    # Teto de quem lê: o Claude Code corta as instructions em 4.096 caracteres, e o mcpscore
+    # passou a reprovar acima disso (CI de 21/12/2026: 4.314). Preso aqui para o texto que
+    # cresce reprovar no pytest, e não só na auditoria.
+    assert len(texto) <= 4096, f"instructions com {len(texto)} caracteres (teto 4096)"
     for nome in nomes:
         assert nome in texto, f"instructions não cita {nome}"
     assert "MAIÚSCULAS" in texto

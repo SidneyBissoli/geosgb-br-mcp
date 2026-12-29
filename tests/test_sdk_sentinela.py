@@ -1,18 +1,21 @@
 """SENTINELA DO SDK (05/12/2026): avisa quando o SDK Python consertou o que `RecusaPedidoInvalido`
 contorna, para o remendo sair.
 
-O invólucro (`geosgb_mcp.http`) corrige dois desvios do SDK `mcp` medidos na 2.3.0:
-
-1. JSON legível que não é mensagem JSON-RPC válida (method numérico, sem `jsonrpc`, array) recebe
-   -32602 (Invalid params); o JSON-RPC 2.0 §5.1 manda -32600 (Invalid Request).
-2. Cabeçalho `MCP-Protocol-Version` que contradiz a versão do `params._meta` passa: o SDK escolhe
-   a era pelo cabeçalho e não confere o corpo; a spec 2026-07-28 manda HeaderMismatch (-32020).
+O invólucro (`geosgb_mcp.http`) corrige um desvio do SDK `mcp`, medido na 2.3.0 e de novo na
+2.4.1: cabeçalho `MCP-Protocol-Version` que contradiz a versão do `params._meta` passa — o SDK
+escolhe a era pelo cabeçalho e não confere o corpo; a spec 2026-07-28 manda HeaderMismatch
+(-32020).
 
 O invólucro continua correto depois do conserto — só fica redundante —, e por isso ninguém o
-tiraria. Estes testes rodam o app do SDK SEM ele e prendem o defeito: quando um falhar, o SDK
-consertou aquela parte; a mensagem diz o que remover. O `pyproject.toml` aceita `mcp>=2,<3` sem
-pino e o CI resolve a versão mais nova a cada execução (e semanalmente, pelo agendamento do
-`ci.yml`), então o conserto chega aqui sem ninguém olhar o changelog do SDK.
+tiraria. Este teste roda o app do SDK SEM ele e prende o defeito: quando falhar, o SDK
+consertou; a mensagem diz o que remover. O `pyproject.toml` aceita `mcp>=2.4,<3` sem pino e o
+CI resolve a versão mais nova a cada execução (e semanalmente, pelo agendamento do `ci.yml`),
+então o conserto chega aqui sem ninguém olhar o changelog do SDK.
+
+Já cumpriu o papel uma vez: o primeiro desvio (-32602 no lugar de -32600 para envelope JSON-RPC
+inválido) foi consertado no SDK 2.4.0, o sentinela reprovou no CI agendado de 21/12/2026 e a
+validação do envelope saiu do invólucro em 29/12/2026. O -32600 segue preso como promessa do
+servidor em tests/test_http.py (`test_envelope_invalido_e_32600`).
 """
 
 from __future__ import annotations
@@ -35,21 +38,6 @@ REMOVER = "o SDK `mcp` consertou: remova de `RecusaPedidoInvalido` (src/geosgb_m
 def sdk_cru():
     with TestClient(app_do_sdk(), base_url="https://geosgb.sidneybissoli.com") as c:
         yield c
-
-
-@pytest.mark.parametrize(
-    "corpo",
-    [
-        {"jsonrpc": "2.0", "id": 24, "method": 123},
-        {"id": 24, "method": "ping"},
-        [{"jsonrpc": "2.0", "id": 24, "method": "ping"}],
-    ],
-)
-def test_sdk_ainda_responde_32602_a_envelope_invalido(sdk_cru, corpo):
-    codigo = sdk_cru.post(MCP_PATH, json=corpo, headers=CABECALHOS).json().get("error", {}).get("code")
-    assert codigo != -32600, REMOVER + "a validação do envelope (-32600) e os testes dela em test_http.py"
-    # Outro código que não o -32602 de antes: o SDK mudou; reveja se o invólucro ainda é necessário.
-    assert codigo == -32602, f"o SDK passou a responder {codigo}: reveja a validação do envelope do invólucro"
 
 
 def test_sdk_ainda_nao_confere_cabecalho_contra_o_corpo(sdk_cru):
