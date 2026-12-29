@@ -1,9 +1,9 @@
 [project]
 name = "geosgb-mcp"
-version = "0.11.2"
+version = "0.12.0"
 description = "MCP server for the geological data of the Geological Survey of Brazil (SGB/CPRM): mineral occurrences, outcrops and geological map units"
 readme = "README.md"
-requires-python = ">=3.10"
+requires-python = ">=3.11"
 license = {text = "MIT"}
 authors = [
     {name = "Sidney"}
@@ -13,7 +13,6 @@ classifiers = [
     "Development Status :: 3 - Alpha",
     "Intended Audience :: Science/Research",
     "License :: OSI Approved :: MIT License",
-    "Programming Language :: Python :: 3.10",
     "Programming Language :: Python :: 3.11",
     "Programming Language :: Python :: 3.12",
     "Topic :: Scientific/Engineering :: GIS",
@@ -24,7 +23,12 @@ dependencies = [
     # o 1.x tinha `FastMCP` em `mcp.server.fastmcp`, removido no 2). Teto em
     # 3 porque o servidor toca API privada (`_tool_manager`, ver server.py)
     # e a troca de major já quebrou o import uma vez sem ninguém ver.
-    "mcp>=2.0.0,<3",
+    # Piso em 2.4.0 (29/12/2026): é a primeira que responde -32600 ao envelope
+    # JSON-RPC inválido; a validação que o invólucro HTTP fazia no lugar dela
+    # saiu (src/geosgb_mcp/http.py), e abaixo disso o -32602 voltaria. A 2.4.0
+    # exige Python 3.11: com `requires-python = ">=3.10"` o pip resolvia a 2.3.0
+    # no 3.10 e o defeito voltaria só lá; o piso do Python subiu junto (0.12.0).
+    "mcp>=2.4.0,<3",
     "httpx>=0.27.0",
     "pydantic>=2.0.0",
 ]

@@ -87,15 +87,13 @@ def test_era_2026_07_28_sem_initialize(cliente):
     ],
 )
 def test_envelope_invalido_e_32600(cliente, corpo):
-    # JSON-RPC 2.0 §5.1: JSON legível que não é mensagem válida é Invalid Request (-32600). O SDK
-    # Python 2.3.0 responde -32602; `RecusaPedidoInvalido` corrige antes de o pedido chegar nele.
+    # JSON-RPC 2.0 §5.1: JSON legível que não é mensagem válida é Invalid Request (-32600). É o
+    # que o servidor promete, venha de onde vier: até a 0.11.2 vinha do invólucro (o SDK 2.3.0
+    # respondia -32602); desde o SDK 2.4.0 vem dele. Só o código e o status são promessa — a
+    # redação e o `id` ecoado são do SDK.
     r = cliente.post(MCP_PATH, json=corpo, headers=CABECALHOS)
     assert r.status_code == 400
-    assert r.json() == {
-        "jsonrpc": "2.0",
-        "id": None,
-        "error": {"code": -32600, "message": "Invalid Request: the body is not a valid JSON-RPC 2.0 message"},
-    }
+    assert r.json()["error"]["code"] == -32600
 
 
 def test_json_ilegivel_segue_ao_sdk_com_32700(cliente):
